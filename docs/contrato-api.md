@@ -169,29 +169,44 @@ respuesta del heartbeat. El gateway las ejecuta en orden y reporta el resultado 
 - Lo que reporta el gateway se atribuye a `Gateway <nombre>` en la auditoría.
 
 `payload` de `CONFIGURAR_TERMINAL` y `ELIMINAR_TERMINAL`: `{ terminal: { terminalId, nombre, ip, mac, puertaId, sentido } }`;
+de `SINCRONIZAR`: `{ terminales: [ ...mismo formato ] }`.
 
 ### Recinto del proyecto
 
-Las rutas requieren el módulo `projects` y acceso al proyecto. Una terminal es el carril físico; no existe
-un catálogo separado de carriles. Los gateways no pertenecen a una puerta.
+Leer (`GET`) requiere cualquiera de los módulos `projects`, `scanners`, `events` o `tickets`; cambiar
+requiere `projects`. Siempre con acceso al proyecto. Una terminal es el carril físico (no hay catálogo de
+carriles) y los gateways no pertenecen a una puerta.
+
+- **Zona `GENERAL`:** sin secciones ni asientos; requiere `capacidad` (entero > 0).
+- **Zona `NUMERADA`** (por defecto): secciones → filas → asientos; su capacidad son sus asientos disponibles.
+- **Clave** de zona (`PREF`, `GRAL`): 1–10 letras mayúsculas, números o guiones, única en el proyecto; va en el boleto y en la pantalla del scanner. Si no se envía se sugiere del nombre (`Preferente A` → `PREFER`, `PREFER2` si ya existe).
+- **Color** de zona `#RRGGBB` (se guarda en mayúsculas) para el mapa y el boleto; si no se envía se asigna uno de la paleta.
+- **Orden** en zonas y puertas: las nuevas van al final; se cambia con `PATCH { orden }`. Los listados vienen por `orden` y luego `nombre`.
+- La base también impone la capacidad según el tipo, la clave y el color (`CHECK`), aunque se salte el API.
+- **Bloquear** un asiento (`estado: false`) lo saca de venta y de la capacidad sin borrarlo.
+- El resumen trae conteos; los asientos de una sección solo vienen en su mapa.
 
 | Ruta | Resultado |
 |---|---|
-| `GET /proyectos/:proyectoId/recinto` | `{ zonas, puertas }`; las zonas incluyen secciones, filas y asientos |
-| `POST /proyectos/:proyectoId/recinto/puertas` | Crea una puerta con `nombre`, `descripcion`, `estado` y `zonaIds` |
-| `PATCH /proyectos/:proyectoId/recinto/puertas/:id` | Actualiza la puerta |
-| `DELETE /proyectos/:proyectoId/recinto/puertas/:id` | Elimina una puerta sin terminales ni boletos asociados |
-| `POST/PATCH/DELETE /proyectos/:proyectoId/recinto/zonas[/:id]` | Administra zonas del proyecto |
-| `POST /proyectos/:proyectoId/recinto/zonas/:zonaId/secciones` | Crea una sección dentro de la zona |
-| `PATCH/DELETE /proyectos/:proyectoId/recinto/secciones/:id` | Modifica o elimina una sección |
-| `POST /proyectos/:proyectoId/recinto/secciones/:seccionId/filas` | Crea una fila dentro de la sección |
-| `PATCH/DELETE /proyectos/:proyectoId/recinto/filas/:id` | Modifica o elimina una fila |
-| `POST /proyectos/:proyectoId/recinto/filas/:filaId/asientos` | Crea un asiento dentro de la fila |
+| `GET /proyectos/:proyectoId/recinto` | `{ resumen: { capacidad, zonas, secciones, filas, asientos, asientosBloqueados }, zonas, puertas }`. Zona: `{ id, nombre, descripcion, tipo, clave, color, orden, capacidad, estado, secciones: [{ id, nombre, estado, orden, filas, asientos, asientosDisponibles }] }`. Puerta: `{ id, nombre, descripcion, orden, estado, zonaIds, terminales }` |
+| `GET /proyectos/:proyectoId/recinto/secciones/:id/mapa` | `{ seccion, zona: { id, nombre }, filas: [{ id, nombre, orden, estado, asientos: [{ id, nombre, orden, estado, conBoletos }] }] }` en orden |
+| `POST /proyectos/:proyectoId/recinto/puertas` | `201` puerta. Body `{ nombre, descripcion?, estado?, zonaIds?, orden? }`; zonas de otro proyecto → `400` |
+| `PATCH/DELETE /proyectos/:proyectoId/recinto/puertas/:id` | Puerta. Borrar con terminales o boletos → `409` |
+| `POST /proyectos/:proyectoId/recinto/zonas` | `201` resumen. Body `{ nombre, descripcion?, estado?, tipo?, capacidad?, clave?, color?, orden? }`. Clave repetida → `409` |
+| `PATCH/DELETE /proyectos/:proyectoId/recinto/zonas/:id` | Resumen. Volver `GENERAL` una zona con secciones o clave repetida → `409` |
+| `POST /proyectos/:proyectoId/recinto/zonas/:zonaId/secciones` | `201` resumen. En zona `GENERAL` → `409` |
+| `PATCH/DELETE /proyectos/:proyectoId/recinto/secciones/:id` | Resumen |
+| `POST /proyectos/:proyectoId/recinto/secciones/:seccionId/filas` | `201` mapa. Una fila sin asientos `{ nombre, estado? }` |
+| `POST /proyectos/:proyectoId/recinto/secciones/:seccionId/filas/generar` | `201` `{ filas, asientos, mapa }`. Body `{ filas (1–200), nomenclatura: LETRAS\|NUMEROS, inicio, prefijo?, asientosPorFila (1–500), numerarDesde }`; máximo 20 000 asientos por operación, todo o nada. Nombre de fila ya existente → `409` (nunca sobrescribe) |
+| `PATCH/DELETE /proyectos/:proyectoId/recinto/filas/:id` | Mapa |
+| `POST /proyectos/:proyectoId/recinto/filas/:filaId/asientos` | `201` mapa. Un asiento `{ nombre, estado? }` |
+| `POST /proyectos/:proyectoId/recinto/filas/:filaId/asientos/agregar` | `201` `{ asientos, mapa }`. Body `{ cantidad, desde? }`: continúa la numeración de la fila si no hay `desde` |
+| `POST /proyectos/:proyectoId/recinto/asientos/estado` | `{ actualizados }`. Body `{ ids, estado }` (bloquear o desbloquear varios) |
+| `POST /proyectos/:proyectoId/recinto/asientos/eliminar` | `{ eliminados }`. Body `{ ids }`; si alguno tiene boletos no se borra ninguno → `409` |
 | `PATCH/DELETE /proyectos/:proyectoId/recinto/asientos/:id` | Modifica o elimina un asiento |
 
-Las eliminaciones son en cascada hacia niveles inferiores, pero se rechazan con `409` cuando existen
-boletos, terminales u otras referencias que deben conservarse.
-de `SINCRONIZAR`: `{ terminales: [ ...mismo formato ] }`.
+Un id de otro proyecto responde `404`. Borrar baja en cascada, pero se rechaza con `409` si algo debajo
+tiene boletos (desactívalo en su lugar); nombres repetidos dentro de su padre también → `409`.
 
 ## Seguridad de los gateways (`/api/v1`)
 

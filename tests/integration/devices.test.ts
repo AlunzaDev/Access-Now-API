@@ -139,25 +139,6 @@ describe("dispositivos por proyecto", () => {
     expect(withZone.status).toBe(201);
     const zone = withZone.body.zonas.find((item: Json) => item.nombre === "General");
 
-    const withSection = await call("POST", `/proyectos/${ids.project}/recinto/zonas/${zone.id}/secciones`, {
-      token: tokens.super,
-      body: { nombre: "Norte" },
-    });
-    const section = withSection.body.zonas[0].secciones.find((item: Json) => item.nombre === "Norte");
-    const withRow = await call("POST", `/proyectos/${ids.project}/recinto/secciones/${section.id}/filas`, {
-      token: tokens.super,
-      body: { nombre: "A" },
-    });
-    const row = withRow.body.zonas[0].secciones[0].filas.find((item: Json) => item.nombre === "A");
-    const withSeat = await call("POST", `/proyectos/${ids.project}/recinto/filas/${row.id}/asientos`, {
-      token: tokens.super,
-      body: { nombre: "1" },
-    });
-    expect(withSeat.status).toBe(201);
-    expect(withSeat.body.zonas[0].secciones[0].filas[0].asientos).toEqual(
-      expect.arrayContaining([expect.objectContaining({ nombre: "1" })]),
-    );
-
     const assigned = await call("PATCH", `/proyectos/${ids.project}/recinto/puertas/${created.body.id}`, {
       token: tokens.super,
       body: { zonaIds: [zone.id] },

@@ -123,6 +123,8 @@ Los nombres de archivos y carpetas siguen [convencion-nombres.md](convencion-nom
 - **Recinto:** zonas, secciones, filas, asientos y puertas son catálogos del proyecto. Las puertas se
   relacionan con las zonas que atienden. Una terminal representa directamente el carril y referencia una
   puerta; un gateway representa el controlador y no pertenece a una puerta.
+  Una zona es `GENERAL` (solo capacidad) o `NUMERADA` (secciones, filas y asientos generados en bloque);
+  las reglas de nombres, límites y capacidad viven en `domain/policies/venue/venue-policy.ts`.
 
 Excepciones conocidas: `server.ts` conecta la base al arrancar y `routes/health` consulta el estado de la conexión; ambos usan `PostgresDatabase` directamente porque ese es su propósito.
 

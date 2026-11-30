@@ -295,11 +295,11 @@ model Ticket {
   credentials TicketCredential[]
   history     TicketEvent[]
   deliveries  TicketDelivery[]
-  zone        VenueZone?         @relation(fields: [zoneId], references: [id], onDelete: Restrict)
-  section     VenueSection?      @relation(fields: [sectionId], references: [id], onDelete: Restrict)
-  row         VenueRow?          @relation(fields: [rowId], references: [id], onDelete: Restrict)
-  seat        VenueSeat?         @relation(fields: [seatId], references: [id], onDelete: Restrict)
-  door        VenueDoor?         @relation(fields: [doorId], references: [id], onDelete: Restrict)
+  zone        VenueZone?         @relation(fields: [zoneId], references: [id], onDelete: NoAction)
+  section     VenueSection?      @relation(fields: [sectionId], references: [id], onDelete: NoAction)
+  row         VenueRow?          @relation(fields: [rowId], references: [id], onDelete: NoAction)
+  seat        VenueSeat?         @relation(fields: [seatId], references: [id], onDelete: NoAction)
+  door        VenueDoor?         @relation(fields: [doorId], references: [id], onDelete: NoAction)
 
   @@index([projectId, eventId, estadoVenta])
   @@index([eventId, createdAt])
@@ -376,7 +376,7 @@ model Device {
   project          Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   gateway          Device?         @relation("GatewayTerminals", fields: [gatewayId], references: [id], onDelete: Restrict)
   terminals        Device[]        @relation("GatewayTerminals")
-  door             VenueDoor?      @relation(fields: [doorId], references: [id], onDelete: Restrict)
+  door             VenueDoor?      @relation(fields: [doorId], references: [id], onDelete: NoAction)
   events           DeviceEvent[]
   gatewayCommands  DeviceCommand[] @relation("GatewayCommands")
   terminalCommands DeviceCommand[] @relation("TerminalCommands")
@@ -388,18 +388,34 @@ model Device {
   @@map("dispositivos")
 }
 
+/// GENERAL: admission by capacity (no seats). NUMERADA: sections, rows and seats.
+enum VenueZoneType {
+  GENERAL
+  NUMERADA
+
+  @@map("tipo_zona_recinto")
+}
+
 model VenueZone {
-  id                   String   @id @default(uuid(7)) @db.Uuid
-  projectId            String   @map("proyecto_id") @db.Uuid
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  projectId            String        @map("proyecto_id") @db.Uuid
   nombre               String
-  descripcion          String   @default("")
-  estado               Boolean  @default(true)
-  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-  creadoPorId          String?  @map("creado_por_id") @db.Uuid
-  creadoPorNombre      String   @default("Sistema") @map("creado_por_nombre")
-  actualizadoPorId     String?  @map("actualizado_por_id") @db.Uuid
-  actualizadoPorNombre String   @default("Sistema") @map("actualizado_por_nombre")
+  descripcion          String        @default("")
+  tipo                 VenueZoneType @default(NUMERADA)
+  /// Only for GENERAL zones; a NUMERADA zone's capacity is its available seats.
+  capacidad            Int?
+  /// Short code printed on tickets and shown by the scanner (PREF, GRAL); unique per project.
+  clave                String
+  /// Color of the zone on the map and the ticket (#RRGGBB, uppercase).
+  color                String        @default("#2563EB")
+  orden                Int           @default(0)
+  estado               Boolean       @default(true)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  creadoPorId          String?       @map("creado_por_id") @db.Uuid
+  creadoPorNombre      String        @default("Sistema") @map("creado_por_nombre")
+  actualizadoPorId     String?       @map("actualizado_por_id") @db.Uuid
+  actualizadoPorNombre String        @default("Sistema") @map("actualizado_por_nombre")
 
   project  Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   sections VenueSection[]
@@ -408,6 +424,7 @@ model VenueZone {
   tickets  Ticket[]
 
   @@unique([projectId, nombre])
+  @@unique([projectId, clave])
   @@map("proyecto_zonas")
 }
 
@@ -415,6 +432,8 @@ model VenueSection {
   id                   String   @id @default(uuid(7)) @db.Uuid
   zoneId               String   @map("zona_id") @db.Uuid
   nombre               String
+  /// Display order ("10" after "9", "AA" after "Z").
+  orden                Int      @default(0)
   descripcion          String   @default("")
   estado               Boolean  @default(true)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -436,6 +455,8 @@ model VenueRow {
   id                   String   @id @default(uuid(7)) @db.Uuid
   sectionId            String   @map("seccion_id") @db.Uuid
   nombre               String
+  /// Display order ("10" after "9", "AA" after "Z").
+  orden                Int      @default(0)
   estado               Boolean  @default(true)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -449,6 +470,7 @@ model VenueRow {
   tickets Ticket[]
 
   @@unique([sectionId, nombre])
+  @@index([sectionId, orden])
   @@map("proyecto_filas")
 }
 
@@ -456,6 +478,8 @@ model VenueSeat {
   id                   String   @id @default(uuid(7)) @db.Uuid
   rowId                String   @map("fila_id") @db.Uuid
   nombre               String
+  /// Display order ("10" after "9", "AA" after "Z").
+  orden                Int      @default(0)
   estado               Boolean  @default(true)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -468,6 +492,7 @@ model VenueSeat {
   tickets Ticket[]
 
   @@unique([rowId, nombre])
+  @@index([rowId, orden])
   @@map("proyecto_asientos")
 }
 
@@ -476,6 +501,7 @@ model VenueDoor {
   projectId            String   @map("proyecto_id") @db.Uuid
   nombre               String
   descripcion          String   @default("")
+  orden                Int      @default(0)
   estado               Boolean  @default(true)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -510,7 +536,7 @@ model EventZone {
   capacidad Int?
 
   event Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  zone  VenueZone @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  zone  VenueZone @relation(fields: [zoneId], references: [id], onDelete: NoAction)
 
   @@id([eventId, zoneId])
   @@map("evento_zonas")

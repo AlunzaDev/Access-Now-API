@@ -7,6 +7,7 @@ export * from "./device/heartbeat.dto";
 export * from "./event/event.dto";
 export * from "./ticket/ticket.dto";
 export * from "./ticket/offline-scans.dto";
+export * from "./venue/venue.dto";
 export * from "./user/create-user.dto";
 export * from "./user/update-user.dto";
 export * from "./permission-profile/create-permission-profile.dto";
