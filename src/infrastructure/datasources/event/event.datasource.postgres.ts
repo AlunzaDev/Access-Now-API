@@ -8,7 +8,10 @@ import { PostgresDatabase } from "../../prisma/postgres.database";
 import { isUuid, withPrismaErrors } from "../../prisma/prisma-errors";
 
 const utcDate = (value: string) => new Date(`${value}T00:00:00.000Z`);
-const toEntity = (row: Event) => EventEntity.fromObject({ ...row });
+/** The event shows its project's time zone (the venue's): it has none of its own. */
+const withZone = { project: { select: { zonaHoraria: true } } } as const;
+type EventRow = Event & { project: { zonaHoraria: string } };
+const toEntity = ({ project, ...row }: EventRow) => EventEntity.fromObject({ ...row, zonaHoraria: project.zonaHoraria });
 
 export class EventPostgresDatasource implements EventDatasource {
   private get events() { return PostgresDatabase.client.event; }
@@ -24,7 +27,7 @@ export class EventPostgresDatasource implements EventDatasource {
       creadoPorNombre: audit.actorNombre,
       actualizadoPorId: audit.actorId,
       actualizadoPorNombre: audit.actorNombre,
-    } }));
+    }, include: withZone }));
     return toEntity(row);
   }
 
@@ -35,7 +38,13 @@ export class EventPostgresDatasource implements EventDatasource {
       ...(estado === undefined ? {} : { estado }),
     };
     const [rows, total] = await Promise.all([
-      this.events.findMany({ where, orderBy: [{ fechaInicio: "desc" }, { id: "desc" }], skip: page.desde, take: page.limite }),
+      this.events.findMany({
+        where,
+        include: withZone,
+        orderBy: [{ fechaInicio: "desc" }, { id: "desc" }],
+        skip: page.desde,
+        take: page.limite,
+      }),
       this.events.count({ where }),
     ]);
     return toPage(rows.map(toEntity), total);
@@ -43,7 +52,7 @@ export class EventPostgresDatasource implements EventDatasource {
 
   async findById(projectId: string, id: string): Promise<EventEntity | null> {
     if (!isUuid(id)) return null;
-    const row = await this.events.findFirst({ where: { id, projectId } });
+    const row = await this.events.findFirst({ where: { id, projectId }, include: withZone });
     return row ? toEntity(row) : null;
   }
 
@@ -56,7 +65,7 @@ export class EventPostgresDatasource implements EventDatasource {
       fechaFin: values.fechaFin ? utcDate(values.fechaFin) : undefined,
       actualizadoPorId: audit.actorId,
       actualizadoPorNombre: audit.actorNombre,
-    } }));
+    }, include: withZone }));
     return toEntity(row);
   }
 

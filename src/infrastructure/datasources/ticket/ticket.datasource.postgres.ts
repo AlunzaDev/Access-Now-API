@@ -20,15 +20,19 @@ const eventSelect = {
   fechaFin: true,
   horaInicio: true,
   horaFin: true,
-  zonaHoraria: true,
   estado: true,
+  project: { select: { zonaHoraria: true } },
 } as const;
 
 /** Large batches insert in bulk; give the transaction room beyond Prisma's 5 s default. */
 const BATCH_TRANSACTION = { timeout: 60_000, maxWait: 10_000 } as const;
 
 type TicketRow = Ticket & { event: Record<string, unknown> };
-const toEntity = (row: TicketRow) => TicketEntity.fromObject(row as unknown as Record<string, unknown>);
+/** The event's dates are in its project's time zone. */
+const toEntity = ({ event, ...row }: TicketRow) => {
+  const { project, ...eventFields } = event as { project?: { zonaHoraria?: string } } & Record<string, unknown>;
+  return TicketEntity.fromObject({ ...row, event: { ...eventFields, zonaHoraria: project?.zonaHoraria } } as unknown as Record<string, unknown>);
+};
 const activeStatuses = ["DISPONIBLE", "RESERVADO", "VENDIDO"] as const;
 
 const historyItem = (row: {

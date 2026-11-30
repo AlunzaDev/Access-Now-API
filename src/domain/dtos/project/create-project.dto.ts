@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE } from "../../policies/shared/time-zone";
 import { unknownFields } from "../user/user-fields";
 import { PROJECT_FIELDS, readProject } from "./project-fields";
 
@@ -11,6 +12,7 @@ export class CreateProjectDto {
     public readonly estado: boolean,
     public readonly latitud: number | null,
     public readonly longitud: number | null,
+    public readonly zonaHoraria: string,
   ) {}
 
   static create(body: Record<string, unknown>): [string?, CreateProjectDto?] {
@@ -30,6 +32,7 @@ export class CreateProjectDto {
         values!.estado ?? true,
         values!.latitud ?? null,
         values!.longitud ?? null,
+        values!.zonaHoraria ?? DEFAULT_TIME_ZONE,
       ),
     ];
   }

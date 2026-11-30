@@ -246,6 +246,21 @@ describe("proyectos y acceso por proyecto", () => {
     expect((await call("GET", `/proyectos/${ids.sur}`, { token: tokens.super })).status).toBe(200);
   });
 
+  it("keeps the venue's time zone in the project", async () => {
+    const created = await call("POST", "/proyectos", {
+      token: tokens.super,
+      body: { nombre: `${tag}-tz`, clave: `${TAG}-TZ`, zonaHoraria: "America/Tijuana" },
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.zonaHoraria).toBe("America/Tijuana");
+    const byDefault = await call("POST", "/proyectos", { token: tokens.super, body: { nombre: `${tag}-tz2`, clave: `${TAG}-TZ2` } });
+    expect(byDefault.body.zonaHoraria).toBe("America/Mexico_City");
+    const invalid = await call("PATCH", `/proyectos/${created.body.id}`, { token: tokens.super, body: { zonaHoraria: "Mars/Olympus" } });
+    expect(invalid.status).toBe(400);
+    const changed = await call("PATCH", `/proyectos/${created.body.id}`, { token: tokens.super, body: { zonaHoraria: "America/Cancun" } });
+    expect(changed.body.zonaHoraria).toBe("America/Cancun");
+  });
+
   it("never deletes a project with events or tickets", async () => {
     const event = await db().event.create({
       data: { projectId: ids.otro, nombre: tag, fechaInicio: new Date(), fechaFin: new Date(), horaInicio: "10:00", horaFin: "23:00" },

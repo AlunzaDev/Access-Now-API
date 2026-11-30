@@ -10,6 +10,7 @@ export * from "./ticket/ticket-policy";
 export * from "./ticket/ticket-catalog-policy";
 export * from "./ticket/ticket-delivery-policy";
 export * from "./shared/email-format";
+export * from "./shared/time-zone";
 export * from "./user/password-policy";
 export * from "./user/user-management-policy";
 export * from "./venue/venue-policy";

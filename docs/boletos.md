@@ -65,7 +65,7 @@ Reglas (en `domain/policies/ticket/ticket-policy.ts`):
 ## 2. Estado de acceso (`estadoAcceso`)
 
 Si el boleto **deja entrar en este momento**. **No se guarda**: se calcula cada vez a partir del estado
-de venta, de si ya se usó, de si el evento está activo y de la hora en la zona horaria del evento. Así
+de venta, de si ya se usó, de si el evento está activo y de la hora en la zona horaria del proyecto. Así
 nunca queda "viejo" (por ejemplo, un boleto no pasa a "no utilizado" por un proceso nocturno: lo es en
 cuanto termina el evento).
 
@@ -202,8 +202,10 @@ como "Sistema".
 
 ## 8. Eventos
 
-- Un evento tiene fecha y hora de inicio y fin **en su zona horaria** (por defecto
-  `America/Mexico_City`), capacidad opcional y un estado activo/inactivo.
+- Un evento tiene fecha y hora de inicio y fin **en la zona horaria de su proyecto** (la del recinto,
+  por defecto `America/Mexico_City`), capacidad opcional y un estado activo/inactivo. El evento no tiene
+  zona propia: si el recinto cambia de zona, se cambia en el proyecto y todos sus eventos la siguen.
+  El PDF del boleto también imprime sus fechas en esa zona.
 - **Desactivar un evento** detiene todo: nadie entra (`EVENTO_INACTIVO`) y no se generan boletos.
 - **Un evento con boletos no se puede borrar** (ni desde la API ni directo en la base): se desactiva.
   Así nunca se pierden sus boletos ni su historial.

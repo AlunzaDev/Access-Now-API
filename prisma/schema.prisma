@@ -209,6 +209,8 @@ model Project {
   img                  String   @default("")
   latitud              Float?
   longitud             Float?
+  /// IANA time zone of the venue; its events' dates and hours are in it.
+  zonaHoraria          String   @default("America/Mexico_City") @map("zona_horaria")
   /// An inactive project is hidden from its admins (SUPER_ROLE still sees it).
   estado               Boolean  @default(true)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -239,7 +241,6 @@ model Event {
   horaInicio           String   @map("hora_inicio")
   horaFin              String   @map("hora_fin")
   capacidad            Int?
-  zonaHoraria          String   @default("America/Mexico_City") @map("zona_horaria")
   estado               Boolean  @default(true)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)

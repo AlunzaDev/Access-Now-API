@@ -9,17 +9,17 @@ export type EventValues = {
   horaInicio: string;
   horaFin: string;
   capacidad: number | null;
-  zonaHoraria: string;
   estado: boolean;
 };
 
 const fields = [
   "nombre", "descripcion", "fechaInicio", "fechaFin", "horaInicio", "horaFin",
-  "capacidad", "zonaHoraria", "estado",
+  "capacidad", "estado",
 ];
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
 
 const parse = (body: Record<string, unknown>, partial: boolean): [string?, Partial<EventValues>?] => {
+  if (body.zonaHoraria !== undefined) return ["La zona horaria es del proyecto: cámbiala en el proyecto"];
   const unknown = Object.keys(body).filter((key) => !fields.includes(key));
   if (unknown.length) return [`Campos no permitidos: ${unknown.join(", ")}`];
   const required = ["nombre", "fechaInicio", "fechaFin", "horaInicio", "horaFin"];
@@ -33,18 +33,12 @@ const parse = (body: Record<string, unknown>, partial: boolean): [string?, Parti
       (!Number.isInteger(body.capacidad) || Number(body.capacidad) <= 0)) {
     return ["'capacidad' debe ser un entero positivo o null"];
   }
-  if (body.zonaHoraria !== undefined) {
-    try { new Intl.DateTimeFormat("es-MX", { timeZone: text(body.zonaHoraria) }); }
-    catch { return ["'zonaHoraria' no es una zona horaria válida"];
-    }
-  }
   const values: Partial<EventValues> = {};
   for (const key of ["nombre", "descripcion", "fechaInicio", "fechaFin", "horaInicio", "horaFin"] as const) {
     if (body[key] !== undefined) values[key] = text(body[key]);
   }
   if (body.estado !== undefined) values.estado = body.estado;
   if (body.capacidad !== undefined) values.capacidad = body.capacidad as number | null;
-  if (body.zonaHoraria !== undefined) values.zonaHoraria = text(body.zonaHoraria);
   return [undefined, values];
 };
 
@@ -55,7 +49,7 @@ export class CreateEventDto {
     const [error, parsed] = parse(body, false);
     if (error) return [error];
     const values = {
-      descripcion: "", img: "", capacidad: null, zonaHoraria: "America/Mexico_City", estado: true, ...parsed,
+      descripcion: "", img: "", capacidad: null, estado: true, ...parsed,
     } as EventValues;
     const scheduleError = validateEventSchedule(values);
     return scheduleError ? [scheduleError] : [undefined, new CreateEventDto(values)];

@@ -39,11 +39,16 @@ export class TicketCatalogPostgresDatasource implements TicketCatalogDatasource 
         fechaFin: true,
         horaInicio: true,
         horaFin: true,
-        zonaHoraria: true,
+        project: { select: { zonaHoraria: true } },
       },
       orderBy: [{ fechaInicio: "asc" }, { id: "asc" }],
     });
-    return rows.map((row) => ({ ...row, fechaInicio: dateText(row.fechaInicio), fechaFin: dateText(row.fechaFin) }));
+    return rows.map(({ project, ...row }) => ({
+      ...row,
+      zonaHoraria: project.zonaHoraria,
+      fechaInicio: dateText(row.fechaInicio),
+      fechaFin: dateText(row.fechaFin),
+    }));
   }
 
   async catalogTickets(projectId: string, eventIds: string[], since: Date | null): Promise<CatalogTicketRow[]> {

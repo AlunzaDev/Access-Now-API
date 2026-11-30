@@ -110,6 +110,7 @@ export class TicketDocumentService {
       direccion: [row.project.direccion, row.project.ciudad].filter(Boolean).join(", "),
       mapaUrl: mapUrl(row.project.latitud, row.project.longitud),
       emitidoEn: row.creadoEn,
+      zonaHoraria: row.project.zonaHoraria,
     };
   }
 }

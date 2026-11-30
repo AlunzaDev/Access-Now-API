@@ -1,4 +1,5 @@
 import { CustomError } from "../../errors/custom.error";
+import { DEFAULT_TIME_ZONE } from "../../policies/shared/time-zone";
 import { auditFieldsFromObject, type AuditFields } from "../shared/audit.entity";
 
 export interface ProjectEntityOptions extends AuditFields {
@@ -11,6 +12,8 @@ export interface ProjectEntityOptions extends AuditFields {
   img: string;
   latitud: number | null;
   longitud: number | null;
+  /** IANA time zone of the venue (its events use it). */
+  zonaHoraria: string;
   estado: boolean;
 }
 
@@ -25,6 +28,7 @@ export class ProjectEntity {
   public img: string;
   public latitud: number | null;
   public longitud: number | null;
+  public zonaHoraria: string;
   public estado: boolean;
   public creadoPor: AuditFields["creadoPor"];
   public creadoEn: number;
@@ -41,6 +45,7 @@ export class ProjectEntity {
     this.img = options.img;
     this.latitud = options.latitud;
     this.longitud = options.longitud;
+    this.zonaHoraria = options.zonaHoraria;
     this.estado = options.estado;
     this.creadoPor = options.creadoPor;
     this.creadoEn = options.creadoEn;
@@ -64,6 +69,7 @@ export class ProjectEntity {
       img: text(object.img),
       latitud: typeof object.latitud === "number" ? object.latitud : null,
       longitud: typeof object.longitud === "number" ? object.longitud : null,
+      zonaHoraria: text(object.zonaHoraria) || DEFAULT_TIME_ZONE,
       estado: object.estado !== false,
       ...auditFieldsFromObject(object),
     });

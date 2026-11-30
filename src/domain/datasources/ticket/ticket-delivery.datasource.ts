@@ -12,7 +12,15 @@ export type TicketDocumentRow = {
   /** The active QR, encrypted; null for a ticket issued before QR recovery (reissue it). */
   credential: EncryptedTicketToken | null;
   event: { nombre: string; fechaInicio: string; fechaFin: string; horaInicio: string; horaFin: string };
-  project: { nombre: string; direccion: string; ciudad: string; latitud: number | null; longitud: number | null };
+  project: {
+    nombre: string;
+    direccion: string;
+    ciudad: string;
+    latitud: number | null;
+    longitud: number | null;
+    /** Dates on the ticket are written in it. */
+    zonaHoraria: string;
+  };
 };
 
 export type TicketDeliveryRecord = {

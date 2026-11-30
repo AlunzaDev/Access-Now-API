@@ -37,7 +37,7 @@ export class TicketDeliveryPostgresDatasource implements TicketDeliveryDatasourc
           select: { nombre: true, fechaInicio: true, fechaFin: true, horaInicio: true, horaFin: true },
         },
         project: {
-          select: { nombre: true, direccion: true, ciudad: true, latitud: true, longitud: true },
+          select: { nombre: true, direccion: true, ciudad: true, latitud: true, longitud: true, zonaHoraria: true },
         },
       },
     });

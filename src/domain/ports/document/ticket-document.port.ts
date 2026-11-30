@@ -17,6 +17,8 @@ export type TicketDocument = {
   mapaUrl: string | null;
   /** When the ticket was issued (sold or generated). */
   emitidoEn: Date;
+  /** The project's IANA time zone: dates are printed in it. */
+  zonaHoraria: string;
 };
 
 export interface TicketDocumentRenderer {

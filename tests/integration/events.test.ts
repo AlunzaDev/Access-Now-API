@@ -101,12 +101,22 @@ describe("eventos por proyecto", () => {
     expect((await call("GET", `${events(ids.sur)}/${id}`, { token })).status).toBe(404);
   });
 
-  it("validates schedule, capacity and time zone", async () => {
+  it("uses its project's time zone and does not take one of its own", async () => {
+    await db().project.update({ where: { id: ids.norte }, data: { zonaHoraria: "America/Tijuana" } });
+    const created = await newEvent({ nombre: "Con zona del proyecto" });
+    expect(created.body.zonaHoraria).toBe("America/Tijuana");
+    const listed = await call("GET", `${events()}?buscar=zona del proyecto`, { token });
+    expect(listed.body.items[0].zonaHoraria).toBe("America/Tijuana");
+    const rejected = await newEvent({ zonaHoraria: "America/Cancun" });
+    expect(rejected).toMatchObject({ status: 400, body: { message: "La zona horaria es del proyecto: cámbiala en el proyecto" } });
+    await db().project.update({ where: { id: ids.norte }, data: { zonaHoraria: "America/Mexico_City" } });
+  });
+
+  it("validates schedule and capacity", async () => {
     const backwards = await newEvent({ fechaInicio: "2026-12-03", fechaFin: "2026-12-01" });
     expect(backwards).toMatchObject({ status: 400, body: { ok: false, statusCode: 400, details: null } });
     expect((await newEvent({ fechaFin: "2026-12-01", horaFin: "09:00" })).status).toBe(400);
     expect((await newEvent({ capacidad: 0 })).status).toBe(400);
-    expect((await newEvent({ zonaHoraria: "Mars/Olympus" })).status).toBe(400);
     expect((await newEvent({ otro: 1 })).status).toBe(400);
   });
 

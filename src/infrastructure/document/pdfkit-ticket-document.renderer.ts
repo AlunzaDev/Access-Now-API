@@ -21,7 +21,9 @@ const COLOR = {
   field: "#f1f5f2",
 } as const;
 
-const DATE = new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone: "America/Mexico_City" });
+/** A date as people read it, in the project's time zone. */
+const formatDate = (date: Date, timeZone: string) =>
+  new Intl.DateTimeFormat("es-MX", { dateStyle: "long", timeStyle: "short", timeZone }).format(date);
 
 const CONDITIONS = [
   "ESTE BOLETO ES PERSONAL E INTRANSFERIBLE Y VÁLIDO PARA UNA SOLA ENTRADA.",
@@ -88,7 +90,7 @@ async function stub(document: PDFKit.PDFDocument, ticket: TicketDocument): Promi
   for (const [label, value] of [
     ["Titular", ticket.titularNombre || "Sin asignar"],
     ["Correo", ticket.titularCorreo || "—"],
-    ["Emitido", DATE.format(ticket.emitidoEn)],
+    ["Emitido", formatDate(ticket.emitidoEn, ticket.zonaHoraria)],
   ] as const) {
     document.font("Helvetica-Bold").fontSize(8).fillColor(COLOR.muted).text(label, x, y, { width });
     document.font("Helvetica").fontSize(9.5).fillColor(COLOR.title).text(value, x, document.y + 1, { width });

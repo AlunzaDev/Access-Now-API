@@ -23,6 +23,7 @@ export class ProjectService {
       img: "",
       latitud: dto.latitud,
       longitud: dto.longitud,
+      zonaHoraria: dto.zonaHoraria,
       estado: dto.estado,
     });
   }

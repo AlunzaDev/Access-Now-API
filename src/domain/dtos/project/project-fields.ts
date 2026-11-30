@@ -1,7 +1,8 @@
 import { normalizeClave } from "../../entities/project/project.entity";
 import { validateProjectLocation } from "../../policies/project/project-location-policy";
+import { isValidTimeZone } from "../../policies/shared/time-zone";
 
-export const PROJECT_FIELDS = new Set(["nombre", "clave", "descripcion", "direccion", "ciudad", "estado", "latitud", "longitud"]);
+export const PROJECT_FIELDS = new Set(["nombre", "clave", "descripcion", "direccion", "ciudad", "estado", "latitud", "longitud", "zonaHoraria"]);
 
 const TEXT_FIELDS = ["descripcion", "direccion", "ciudad"] as const;
 
@@ -14,6 +15,7 @@ export type ProjectValues = {
   estado?: boolean;
   latitud?: number | null;
   longitud?: number | null;
+  zonaHoraria?: string;
 };
 
 /** Reads a create/update body; `required` makes nombre and clave mandatory. */
@@ -44,5 +46,9 @@ export const readProject = (body: Record<string, unknown>, required: boolean): [
   if (location.error) return [location.error];
   if (body.latitud !== undefined) values.latitud = location.latitud;
   if (body.longitud !== undefined) values.longitud = location.longitud;
+  if (body.zonaHoraria !== undefined) {
+    if (!isValidTimeZone(body.zonaHoraria)) return ["'zonaHoraria' no es una zona horaria válida (por ejemplo America/Mexico_City)"];
+    values.zonaHoraria = body.zonaHoraria.trim();
+  }
   return [undefined, values];
 };

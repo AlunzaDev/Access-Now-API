@@ -82,7 +82,7 @@ El frontend valida lo mismo antes de enviar; el backend es la fuente de verdad.
 | Ubicación de proyecto | `latitud` y `longitud` se envían ambas o ninguna; aceptan `null` para quitarla; rangos -90..90 y -180..180 |
 | Imagen de proyecto | Multipart campo `imagen`; JPG, PNG o WebP; máximo 5 MB |
 | Capacidad de evento | Entero positivo opcional. `null` significa sin límite; no puede reducirse por debajo de los boletos activos |
-| Zona horaria de evento | Nombre IANA válido, por defecto `America/Mexico_City` |
+| Zona horaria (`zonaHoraria`) | Del **proyecto**: nombre IANA válido, por defecto `America/Mexico_City`. Los eventos la muestran (solo lectura) y no la aceptan en su body (`400` "La zona horaria es del proyecto") |
 | Estado comercial de boleto | `DISPONIBLE`, `RESERVADO`, `VENDIDO`, `CANCELADO` o `REEMBOLSADO`. Por edición solo `DISPONIBLE` ↔ `RESERVADO` → `VENDIDO`; un vendido no vuelve a disponible (se cancela). Un boleto usado o anulado ya no se edita (`409`) |
 | Estado de acceso de boleto | Calculado, no guardado: `VIGENTE`, `USADO`, `ANULADO`, `EVENTO_INACTIVO`, `NO_VENDIDO`, `NO_VIGENTE` (antes del inicio) o `NO_UTILIZADO` (ya terminó) |
 | QR de boleto | Token opaco `AN1.<base64url>` de 32 bytes aleatorios. SHA-256 se usa para validarlo y AES-256-GCM para recuperarlo con autorización; nunca aparece en listados |
@@ -126,7 +126,7 @@ El frontend valida lo mismo antes de enviar; el backend es la fuente de verdad.
 | `GET/PATCH /perfiles-permisos/:id` | Módulo `permissionProfiles` | Perfil |
 | `DELETE /perfiles-permisos/:id` | `SUPER_ROLE` | Perfil eliminado; `409` si tiene usuarios |
 | `GET /proyectos` | Módulo `projects` | `{ items, total }` (`desde`, `limite`, `buscar` por nombre, clave o ciudad). Un admin solo ve los suyos |
-| `POST /proyectos` | `SUPER_ROLE` | Proyecto creado (`201`); acepta `latitud`/`longitud`; `409` si la clave existe |
+| `POST /proyectos` | `SUPER_ROLE` | Proyecto creado (`201`); acepta `latitud`/`longitud` y `zonaHoraria`; `409` si la clave existe |
 | `GET/PATCH /proyectos/:proyectoId` | Módulo `projects` y acceso al proyecto | Proyecto; PATCH acepta `latitud`/`longitud`; `403` si no es de sus proyectos |
 | `PUT /proyectos/:proyectoId/imagen` | Módulo `projects` y acceso al proyecto | Proyecto actualizado. Multipart campo `imagen` |
 | `DELETE /proyectos/:proyectoId/imagen` | Módulo `projects` y acceso al proyecto | Proyecto actualizado con `img: ""` |
