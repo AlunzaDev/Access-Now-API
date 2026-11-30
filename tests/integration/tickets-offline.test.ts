@@ -127,7 +127,7 @@ describe("boletos sin conexión", () => {
     expect(full.body.eventos.map((event: Json) => event.nombre)).toEqual(["En curso"]);
     expect(full.body.eventos[0].fin).toMatch(/^2100-01-01T05:59:59\.999Z$/);
     expect(full.body.boletos).toEqual([
-      { id: sold.id, eventoId: ids.event, folio: sold.folio, titularNombre: "Ada", hash: sha256(sold.token), estado: "VALIDO" },
+      { id: sold.id, eventoId: ids.event, folio: sold.folio, titularNombre: "Ada", hash: sha256(sold.token), estado: "VALIDO", zonaId: null, zona: "" },
     ]);
     expect(JSON.stringify(full.body)).not.toContain("AN1.");
     expect(typeof full.body.cursor).toBe("string");

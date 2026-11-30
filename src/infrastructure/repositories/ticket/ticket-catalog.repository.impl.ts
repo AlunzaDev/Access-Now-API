@@ -6,6 +6,7 @@ export class TicketCatalogRepositoryImpl implements TicketCatalogRepository {
 
   catalogEvents: TicketCatalogRepository["catalogEvents"] = (...args) => this.datasource.catalogEvents(...args);
   catalogTickets: TicketCatalogRepository["catalogTickets"] = (...args) => this.datasource.catalogTickets(...args);
+  gatewayTerminals: TicketCatalogRepository["gatewayTerminals"] = (...args) => this.datasource.gatewayTerminals(...args);
   applyOfflineScan: TicketCatalogRepository["applyOfflineScan"] = (...args) =>
     this.datasource.applyOfflineScan(...args);
 }

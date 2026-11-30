@@ -12,8 +12,8 @@ export class TicketCatalogController {
   /** GET /api/v1/tickets/catalogo?cursor= */
   catalog = async (request: Request, response: Response) => {
     try {
-      const { project } = requestGateway(request);
-      return response.json(await this.service.catalog(project.id, queryOf(request).cursor));
+      const { project, device } = requestGateway(request);
+      return response.json(await this.service.catalog(project.id, device.id, queryOf(request).cursor));
     } catch (error) {
       return ErrorService.handleApiError(error, response);
     }

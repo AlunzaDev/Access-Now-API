@@ -27,7 +27,12 @@ export type CatalogAnswer = {
     titularNombre: string;
     hash: string | null;
     estado: CatalogStatus;
+    /** Its localidad, so the gateway can apply the door rule offline (null: any door). */
+    zonaId: string | null;
+    zona: string;
   }>;
+  /** The gateway's terminals and the zones their doors let in (empty list: any zone). */
+  terminales: Array<{ mac: string; puerta: string; zonaIds: string[] }>;
 };
 
 /**
@@ -37,7 +42,7 @@ export type CatalogAnswer = {
 export class TicketCatalogService {
   constructor(private readonly catalogs: TicketCatalogRepository) {}
 
-  async catalog(projectId: string, cursor: unknown, nowMs = Date.now()): Promise<CatalogAnswer> {
+  async catalog(projectId: string, gatewayId: string, cursor: unknown, nowMs = Date.now()): Promise<CatalogAnswer> {
     // Dates by a two-day margin (time zones), then the exact window by instants.
     const candidates = await this.catalogs.catalogEvents(projectId, dateText(nowMs - 2 * DAY_MS), dateText(nowMs + 2 * DAY_MS));
     const events = candidates
@@ -45,7 +50,10 @@ export class TicketCatalogService {
       .filter((event) => isInCatalogWindow(event.window, nowMs));
     const eventIds = events.map((event) => event.id);
     const since = changesSince(decodeCursor(cursor), eventIds);
-    const tickets = await this.catalogs.catalogTickets(projectId, eventIds, since === null ? null : new Date(since));
+    const [tickets, terminals] = await Promise.all([
+      this.catalogs.catalogTickets(projectId, eventIds, since === null ? null : new Date(since)),
+      this.catalogs.gatewayTerminals(gatewayId),
+    ]);
 
     return {
       modo: since === null ? "completo" : "cambios",
@@ -64,7 +72,10 @@ export class TicketCatalogService {
         titularNombre: ticket.titularNombre,
         hash: ticket.hash,
         estado: ticket.hash ? catalogStatus(ticket) : "NO_VALIDO",
+        zonaId: ticket.zoneId,
+        zona: ticket.zonaNombre,
       })),
+      terminales: terminals,
     };
   }
 

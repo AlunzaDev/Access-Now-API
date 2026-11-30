@@ -22,6 +22,7 @@ import {
   type TicketPlacement,
 } from "../../../domain/policies/ticket/ticket-placement-policy";
 import { freeSeats, placeTickets, type MovingTicket } from "./ticket-placement";
+import { doorAdmits, wrongDoorMessage } from "../../../domain/policies/ticket/door-access-policy";
 import type { Prisma, Ticket } from "../../../generated/prisma/client";
 import { PostgresDatabase } from "../../prisma/postgres.database";
 import { isUuid, withPrismaErrors } from "../../prisma/prisma-errors";
@@ -73,6 +74,14 @@ const locationData = (location: TicketLocation | null) => location ? {
   filaNombre: location.filaNombre,
   asientoNombre: location.asientoNombre,
 } : {};
+
+/** Names of the active doors that let a zone in (to tell the holder where to go). */
+const doorsServing = async (transaction: Prisma.TransactionClient, projectId: string, zoneId: string) =>
+  (await transaction.venueDoor.findMany({
+    where: { projectId, estado: true, zones: { some: { zoneId } } },
+    select: { nombre: true },
+    orderBy: [{ orden: "asc" }, { nombre: "asc" }],
+  })).map((door) => door.nombre);
 
 export class TicketPostgresDatasource implements TicketDatasource {
   private get client() { return PostgresDatabase.client; }
@@ -412,7 +421,7 @@ export class TicketPostgresDatasource implements TicketDatasource {
       const terminal = origin.terminalMac
         ? await transaction.device.findFirst({
             where: { projectId, tipo: "TERMINAL", mac: origin.terminalMac },
-            select: { id: true },
+            select: { id: true, door: { select: { nombre: true, zones: { select: { zoneId: true } } } } },
           })
         : null;
       const terminalId = terminal?.id ?? null;
@@ -433,7 +442,9 @@ export class TicketPostgresDatasource implements TicketDatasource {
       });
       const ticket = toEntity(row);
       const audit = currentAuditWrite();
-      const message = accessRejection(ticket.values.estadoAcceso);
+      const door = terminal?.door ? { nombre: terminal.door.nombre, zonaIds: terminal.door.zones.map((zone) => zone.zoneId) } : null;
+      const message = accessRejection(ticket.values.estadoAcceso)
+        ?? (doorAdmits(row.zoneId, door) ? null : wrongDoorMessage(row.zonaNombre, await doorsServing(transaction, projectId, row.zoneId!)));
       if (message) {
         await transaction.ticketEvent.create({ data: {
           ticketId: ticket.id,

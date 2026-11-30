@@ -21,7 +21,13 @@ export type CatalogTicketRow = {
   estadoVenta: TicketSaleStatus;
   usadoEn: Date | null;
   hash: string | null;
+  /** Its localidad (null when the event has none) and its name, for the terminal's message. */
+  zoneId: string | null;
+  zonaNombre: string;
 };
+
+/** A terminal of the gateway with the zones its door lets in (empty: no restriction). */
+export type CatalogTerminal = { mac: string; puerta: string; zonaIds: string[] };
 
 export type OfflineScan = { hash: string; scannedAt: Date; terminalMac?: string };
 export type OfflineScanOutcome = { hash: string; resultado: OfflineScanResult | "DESCONOCIDO" };
@@ -31,6 +37,8 @@ export interface TicketCatalogDatasource {
   catalogEvents(projectId: string, fromDate: string, toDate: string): Promise<CatalogEventRow[]>;
   /** Sold tickets of those events; with `since`, every ticket of them changed after it. */
   catalogTickets(projectId: string, eventIds: string[], since: Date | null): Promise<CatalogTicketRow[]>;
+  /** The gateway's active terminals with their door's zones, for the offline door rule. */
+  gatewayTerminals(gatewayId: string): Promise<CatalogTerminal[]>;
   /** Records a scan the gateway accepted without internet (idempotent). */
   applyOfflineScan(projectId: string, gatewayId: string, scan: OfflineScan): Promise<OfflineScanOutcome>;
 }

@@ -1,6 +1,7 @@
 import { currentAuditWrite } from "../../../config/audit-context";
 import type {
   CatalogEventRow,
+  CatalogTerminal,
   CatalogTicketRow,
   OfflineScan,
   OfflineScanOutcome,
@@ -69,6 +70,8 @@ export class TicketCatalogPostgresDatasource implements TicketCatalogDatasource 
         titularNombre: true,
         estadoVenta: true,
         usadoEn: true,
+        zoneId: true,
+        zonaNombre: true,
         credentials: {
           where: { revocadoEn: null },
           orderBy: { emitidoEn: "desc" },
@@ -79,6 +82,19 @@ export class TicketCatalogPostgresDatasource implements TicketCatalogDatasource 
       orderBy: { id: "asc" },
     });
     return rows.map(({ credentials, ...row }) => ({ ...row, hash: credentials[0]?.tokenHash ?? null }));
+  }
+
+  async gatewayTerminals(gatewayId: string): Promise<CatalogTerminal[]> {
+    const rows = await this.client.device.findMany({
+      where: { gatewayId, tipo: "TERMINAL", estado: true, mac: { not: null } },
+      select: { mac: true, door: { select: { nombre: true, zones: { select: { zoneId: true } } } } },
+      orderBy: { mac: "asc" },
+    });
+    return rows.map((row) => ({
+      mac: row.mac!,
+      puerta: row.door?.nombre ?? "",
+      zonaIds: row.door?.zones.map((zone) => zone.zoneId) ?? [],
+    }));
   }
 
   async applyOfflineScan(projectId: string, gatewayId: string, scan: OfflineScan): Promise<OfflineScanOutcome> {

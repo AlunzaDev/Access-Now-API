@@ -9,6 +9,7 @@ export * from "./project/project-deletion-policy";
 export * from "./project/project-location-policy";
 export * from "./ticket/ticket-policy";
 export * from "./ticket/ticket-placement-policy";
+export * from "./ticket/door-access-policy";
 export * from "./ticket/ticket-catalog-policy";
 export * from "./ticket/ticket-delivery-policy";
 export * from "./shared/email-format";

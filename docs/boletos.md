@@ -134,9 +134,13 @@ de la terminal:
 1. Si el QR no tiene el formato de Access Now → **RECHAZADO** "QR no reconocido".
 2. Si no existe en el proyecto del gateway (o fue revocado) → **RECHAZADO** "Boleto no encontrado o cancelado".
 3. Si su estado de acceso no es `VIGENTE` → **RECHAZADO** con el mensaje de la tabla de arriba.
-4. Si es `VIGENTE` → **CONCEDIDO** y se marca **usado** en ese mismo momento.
+4. Si la **puerta** de la terminal no atiende la zona del boleto → **RECHAZADO** diciendo por dónde entra
+   ("Boleto de Pista: entra por Puerta Sur"). El boleto **no** se marca usado. No se restringe cuando el
+   boleto no tiene zona (evento sin localidades), cuando la terminal no se identifica (sin MAC o MAC
+   desconocida) o cuando su puerta no tiene zonas configuradas.
+5. Si pasa todo → **CONCEDIDO** y se marca **usado** en ese mismo momento.
 
-El paso 4 es **atómico**: si dos torniquetes leen el mismo QR al mismo tiempo, solo uno deja pasar. La
+El paso 5 es **atómico**: si dos torniquetes leen el mismo QR al mismo tiempo, solo uno deja pasar. La
 respuesta siempre es la misma forma (`acceso`, `message`, `boleto`), y a la terminal **nunca** le llega el
 correo ni el teléfono del titular.
 
