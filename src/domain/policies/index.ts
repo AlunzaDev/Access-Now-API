@@ -2,6 +2,7 @@ export * from "./auth/session-policy";
 export * from "./device/device-policy";
 export * from "./device/device-presence-policy";
 export * from "./device/gateway-access-policy";
+export * from "./event/event-locality-policy";
 export * from "./event/event-schedule-policy";
 export * from "./project/project-access-policy";
 export * from "./project/project-deletion-policy";

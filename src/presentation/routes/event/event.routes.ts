@@ -11,6 +11,8 @@ export class EventRoutes {
     router.post("/", controller.create);
     router.get("/:id", controller.getById);
     router.patch("/:id", controller.update);
+    router.get("/:id/localidades", controller.getLocalities);
+    router.put("/:id/localidades", controller.setLocalities);
     router.put("/:id/imagen", uploadEventImage, controller.uploadImage);
     router.delete("/:id/imagen", controller.deleteImage);
     router.delete("/:id", controller.delete);

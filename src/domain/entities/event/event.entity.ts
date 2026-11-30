@@ -11,7 +11,10 @@ export type EventEntityOptions = AuditFields & {
   fechaFin: string;
   horaInicio: string;
   horaFin: string;
+  /** With localidades, their sum (read only); without them, the manual limit (null = none). */
   capacidad: number | null;
+  /** How many zones of the venue the event opens. */
+  localidades: number;
   zonaHoraria: string;
   estado: boolean;
 };
@@ -44,6 +47,7 @@ export class EventEntity {
       horaInicio: String(object.horaInicio),
       horaFin: String(object.horaFin),
       capacidad: typeof object.capacidad === "number" ? object.capacidad : null,
+      localidades: typeof object.localidades === "number" ? object.localidades : 0,
       zonaHoraria: String(object.zonaHoraria ?? "America/Mexico_City"),
       estado: object.estado !== false,
       ...auditFieldsFromObject(object),

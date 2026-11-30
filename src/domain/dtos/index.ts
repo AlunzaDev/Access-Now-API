@@ -5,6 +5,7 @@ export * from "./device/create-device.dto";
 export * from "./device/update-device.dto";
 export * from "./device/heartbeat.dto";
 export * from "./event/event.dto";
+export * from "./event/event-locality.dto";
 export * from "./ticket/ticket.dto";
 export * from "./ticket/offline-scans.dto";
 export * from "./venue/venue.dto";

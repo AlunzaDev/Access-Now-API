@@ -531,10 +531,19 @@ model VenueDoorZone {
   @@map("proyecto_puerta_zonas")
 }
 
+/// A zone of the venue opened for one event (a "localidad"). capacidad null = the whole zone.
 model EventZone {
-  eventId   String @map("evento_id") @db.Uuid
-  zoneId    String @map("zona_id") @db.Uuid
-  capacidad Int?
+  eventId              String   @map("evento_id") @db.Uuid
+  zoneId               String   @map("zona_id") @db.Uuid
+  capacidad            Int?
+  /// Closed sale keeps the localidad (and its tickets) but issues no new tickets in it.
+  aVenta               Boolean  @default(true) @map("a_venta")
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  creadoPorId          String?  @map("creado_por_id") @db.Uuid
+  creadoPorNombre      String   @default("Sistema") @map("creado_por_nombre")
+  actualizadoPorId     String?  @map("actualizado_por_id") @db.Uuid
+  actualizadoPorNombre String   @default("Sistema") @map("actualizado_por_nombre")
 
   event Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
   zone  VenueZone @relation(fields: [zoneId], references: [id], onDelete: NoAction)

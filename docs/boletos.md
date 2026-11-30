@@ -206,6 +206,13 @@ como "Sistema".
   por defecto `America/Mexico_City`), capacidad opcional y un estado activo/inactivo. El evento no tiene
   zona propia: si el recinto cambia de zona, se cambia en el proyecto y todos sus eventos la siguen.
   El PDF del boleto también imprime sus fechas en esa zona.
+- **Localidades:** el evento abre zonas de su recinto como localidades. Cada una vende hasta su
+  capacidad, o toda la zona si no tiene (el cupo de una zona general, los asientos disponibles de una
+  numerada), y nunca más de lo que la zona tiene en ese momento. Una localidad puede **cerrar su venta**
+  sin quitarse: conserva sus boletos y no admite nuevos.
+- **Capacidad del evento:** si tiene localidades, es la suma de ellas y no se edita a mano (`409`); si no
+  tiene, se queda la capacidad manual opcional. Para generar boletos hace falta al menos una localidad a
+  la venta. Una localidad con boletos no se quita ni baja de ellos.
 - **Desactivar un evento** detiene todo: nadie entra (`EVENTO_INACTIVO`) y no se generan boletos.
 - **Un evento con boletos no se puede borrar** (ni desde la API ni directo en la base): se desactiva.
   Así nunca se pierden sus boletos ni su historial.

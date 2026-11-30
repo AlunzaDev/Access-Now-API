@@ -1,5 +1,7 @@
 import type { EventListFilters } from "../../../domain/datasources/event/event.datasource";
 import type { CreateEventDto, UpdateEventDto } from "../../../domain/dtos/event/event.dto";
+import type { EventLocalities } from "../../../domain/entities/event/event-locality.entity";
+import { capacityFromLocalities, validateLocalities, type WantedLocality } from "../../../domain/policies/event/event-locality-policy";
 import type { PageRequest } from "../../../domain/dtos/shared/pagination";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { canDeleteEvent, validateEventSchedule } from "../../../domain/policies/event/event-schedule-policy";
@@ -29,6 +31,9 @@ export class EventService {
     const schedule = { ...current.values, ...dto.values };
     const error = validateEventSchedule(schedule);
     if (error) throw CustomError.badRequest(error);
+    if (dto.values.capacidad !== undefined && current.values.localidades > 0) {
+      throw CustomError.conflict("La capacidad del evento es la suma de sus localidades: cámbiala en sus localidades");
+    }
     if (dto.values.capacidad !== undefined && dto.values.capacidad !== null) {
       const activeTickets = await this.tickets.countActive(projectId, id);
       if (dto.values.capacidad < activeTickets) {
@@ -38,6 +43,35 @@ export class EventService {
     const event = await this.events.update(projectId, id, dto.values);
     if (!event) throw CustomError.notFound("Evento no encontrado");
     return event;
+  }
+
+  async getLocalities(projectId: string, id: string): Promise<EventLocalities> {
+    await this.getById(projectId, id);
+    const localidades = await this.events.localities(id);
+    return {
+      localidades,
+      capacidad: capacityFromLocalities(localidades),
+      capacidadAVenta: capacityFromLocalities(localidades, true),
+    };
+  }
+
+  /** Replaces the localidades of the event; never loses tickets (see event-locality-policy). */
+  async setLocalities(projectId: string, id: string, wanted: WantedLocality[]): Promise<EventLocalities> {
+    await this.getById(projectId, id);
+    const [zones, current, activeTickets] = await Promise.all([
+      this.events.zoneCapacities(projectId, wanted.map((locality) => locality.zonaId)),
+      this.events.localities(id),
+      this.tickets.countActive(projectId, id),
+    ]);
+    const problem = validateLocalities(
+      wanted,
+      zones,
+      current.map((locality) => ({ zonaId: locality.zonaId, nombre: locality.zona.nombre, boletos: locality.boletos })),
+      activeTickets,
+    );
+    if (problem) throw problem.status === 400 ? CustomError.badRequest(problem.message) : CustomError.conflict(problem.message);
+    await this.events.replaceLocalities(id, wanted);
+    return this.getLocalities(projectId, id);
   }
 
   async delete(projectId: string, id: string) {

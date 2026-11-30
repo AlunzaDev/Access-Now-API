@@ -9,7 +9,14 @@ import type { TicketValues } from "../../../domain/dtos/ticket/ticket.dto";
 import { toPage, type Page, type PageRequest } from "../../../domain/dtos/shared/pagination";
 import { TicketEntity, type TicketHistoryItem } from "../../../domain/entities/ticket/ticket.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
-import { accessRejection, canIssueTickets, validateTicketCapacity } from "../../../domain/policies/ticket/ticket-policy";
+import {
+  accessRejection,
+  CAPACITY_SALE_STATUSES,
+  canIssueTickets,
+  validateTicketCapacity,
+} from "../../../domain/policies/ticket/ticket-policy";
+import { capacityFromLocalities } from "../../../domain/policies/event/event-locality-policy";
+import { localityRows } from "../event/event-locality.queries";
 import type { Prisma, Ticket } from "../../../generated/prisma/client";
 import { PostgresDatabase } from "../../prisma/postgres.database";
 import { isUuid, withPrismaErrors } from "../../prisma/prisma-errors";
@@ -33,7 +40,7 @@ const toEntity = ({ event, ...row }: TicketRow) => {
   const { project, ...eventFields } = event as { project?: { zonaHoraria?: string } } & Record<string, unknown>;
   return TicketEntity.fromObject({ ...row, event: { ...eventFields, zonaHoraria: project?.zonaHoraria } } as unknown as Record<string, unknown>);
 };
-const activeStatuses = ["DISPONIBLE", "RESERVADO", "VENDIDO"] as const;
+const activeStatuses = CAPACITY_SALE_STATUSES;
 
 const historyItem = (row: {
   id: string;
@@ -72,7 +79,14 @@ export class TicketPostgresDatasource implements TicketDatasource {
     const active = await transaction.ticket.count({
       where: { projectId, eventId, estadoVenta: { in: [...activeStatuses] } },
     });
-    const error = validateTicketCapacity(rows[0].capacidad, active, requested);
+    // With localidades the event holds what they add up to, and needs one of them on sale
+    // (per-localidad tickets come with the ticket's location).
+    const localities = await localityRows(transaction, [eventId]);
+    if (localities.length > 0 && !localities.some((locality) => locality.aVenta)) {
+      throw CustomError.conflict("Ninguna localidad del evento está a la venta");
+    }
+    const capacity = localities.length > 0 ? capacityFromLocalities(localities) : rows[0].capacidad;
+    const error = validateTicketCapacity(capacity, active, requested);
     if (error) throw CustomError.conflict(error);
   }
 

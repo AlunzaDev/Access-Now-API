@@ -53,6 +53,9 @@ export const canCancelTicket = (current: TicketState): string | null => {
 export const canIssueTickets = (eventActive: boolean): string | null =>
   eventActive ? null : "El evento está inactivo: actívalo para generar boletos";
 
+/** Tickets that take a place: generated and not cancelled nor refunded. */
+export const CAPACITY_SALE_STATUSES = ["DISPONIBLE", "RESERVADO", "VENDIDO"] as const;
+
 export const validateTicketCapacity = (
   capacity: number | null,
   activeTickets: number,

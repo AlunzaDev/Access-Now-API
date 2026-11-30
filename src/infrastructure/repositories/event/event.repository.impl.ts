@@ -8,4 +8,7 @@ export class EventRepositoryImpl implements EventRepository {
   findById: EventRepository["findById"] = (...args) => this.datasource.findById(...args);
   update: EventRepository["update"] = (...args) => this.datasource.update(...args);
   delete: EventRepository["delete"] = (...args) => this.datasource.delete(...args);
+  localities: EventRepository["localities"] = (...args) => this.datasource.localities(...args);
+  zoneCapacities: EventRepository["zoneCapacities"] = (...args) => this.datasource.zoneCapacities(...args);
+  replaceLocalities: EventRepository["replaceLocalities"] = (...args) => this.datasource.replaceLocalities(...args);
 }
