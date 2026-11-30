@@ -125,6 +125,19 @@ describe("recinto del proyecto", () => {
     });
   });
 
+  it("creates one row with its seats in a single operation", async () => {
+    const created = await call("POST", `/secciones/${section}/filas`, { nombre: "VIP", asientos: 6, numerarDesde: 101 });
+    expect(created.status).toBe(201);
+    const vip = created.body.filas.find((row: Json) => row.nombre === "VIP");
+    expect(vip.asientos.map((seat: Json) => seat.nombre)).toEqual(["101", "102", "103", "104", "105", "106"]);
+    const empty = await call("POST", `/secciones/${section}/filas`, { nombre: "Vacía" });
+    expect(empty.body.filas.find((row: Json) => row.nombre === "Vacía").asientos).toEqual([]);
+    expectApiError(await call("POST", `/secciones/${section}/filas`, { nombre: "X", asientos: 501 }), 400);
+    expectApiError(await call("POST", `/secciones/${section}/filas`, { nombre: "VIP", asientos: 2 }), 409);
+    await call("DELETE", `/filas/${vip.id}`);
+    await call("DELETE", `/filas/${empty.body.filas.find((row: Json) => row.nombre === "Vacía").id}`);
+  });
+
   it("adds seats continuing the numbering and rejects duplicates", async () => {
     const map = await call("GET", `/secciones/${section}/mapa`);
     const rowA = map.body.filas[0];

@@ -93,6 +93,21 @@ export const readSection = (body: Record<string, unknown>, partial: boolean) =>
 export const readRowOrSeat = (body: Record<string, unknown>, partial: boolean) =>
   readCatalog(body, partial, ["nombre", "estado"]);
 
+export type NewRowValues = CatalogValues & { nombre: string; asientos: number; numerarDesde: number };
+
+/** POST .../secciones/:id/filas: one row, optionally with its seats (1, 2, 3… from `numerarDesde`). */
+export const readNewRow = (body: Record<string, unknown>): [string?, NewRowValues?] => {
+  const [error, values] = readCatalog(body, false, ["nombre", "estado", "asientos", "numerarDesde"]);
+  if (error) return [error];
+  const asientos = body.asientos === undefined ? 0 : body.asientos;
+  if (!Number.isInteger(asientos) || Number(asientos) < 0 || Number(asientos) > MAX_SEATS_PER_ROW) {
+    return [`'asientos' debe ser un entero entre 0 y ${MAX_SEATS_PER_ROW}`];
+  }
+  const numerarDesde = body.numerarDesde === undefined ? 1 : body.numerarDesde;
+  if (!Number.isInteger(numerarDesde) || Number(numerarDesde) < 1) return ["'numerarDesde' debe ser un entero mayor a 0"];
+  return [undefined, { ...values, nombre: values!.nombre!, asientos: Number(asientos), numerarDesde: Number(numerarDesde) }];
+};
+
 export const readDoor = (body: Record<string, unknown>, partial: boolean): [string?, DoorValues?] => {
   const [error, values] = readCatalog(body, partial, ["nombre", "descripcion", "estado", "zonaIds", "orden"]);
   if (error) return [error];

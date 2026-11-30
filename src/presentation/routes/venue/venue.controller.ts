@@ -5,6 +5,7 @@ import {
   readAddSeats,
   readDoor,
   readGenerateRows,
+  readNewRow,
   readRowOrSeat,
   readSeatBatch,
   readSection,
@@ -56,8 +57,7 @@ export class VenueController {
     this.service.updateSection(project(req), id(req), values));
   deleteSection = handle((req) => this.service.deleteSection(project(req), id(req)));
 
-  createRow = withBody((body) => readRowOrSeat(body, false), (req, values) =>
-    this.service.createRow(project(req), routeParam(req, "seccionId"), { ...values, nombre: values.nombre! }), 201);
+  createRow = withBody(readNewRow, (req, values) => this.service.createRow(project(req), routeParam(req, "seccionId"), values), 201);
   generateRows = withBody(readGenerateRows, (req, values) =>
     this.service.generateRows(project(req), routeParam(req, "seccionId"), values), 201);
   updateRow = withBody((body) => readRowOrSeat(body, true), (req, values) => this.service.updateRow(project(req), id(req), values));

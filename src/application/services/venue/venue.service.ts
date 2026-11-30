@@ -3,6 +3,7 @@ import type {
   CatalogValues,
   DoorValues,
   GenerateRowsValues,
+  NewRowValues,
   ZoneValues,
 } from "../../../domain/dtos/venue/venue.dto";
 import { CustomError } from "../../../domain/errors/custom.error";
@@ -132,13 +133,15 @@ export class VenueService {
 
   // ---- Rows ----
 
-  async createRow(projectId: string, sectionId: string, values: CatalogValues & { nombre: string }) {
+  /** One row, with `asientos` seats numbered from `numerarDesde`, in one transaction. */
+  async createRow(projectId: string, sectionId: string, values: NewRowValues) {
     await this.section(projectId, sectionId);
     const { names, maxOrder } = await this.venues.sectionRows(sectionId);
     const taken = duplicatedNames(names, [values.nombre]);
     if (taken.length > 0) throw CustomError.conflict(`Ya existe la fila ${values.nombre} en la sección`);
+    const seats = seatNames(values.numerarDesde, values.asientos).map((nombre, index) => ({ nombre, orden: index + 1 }));
     await this.venues.createRows(sectionId, [
-      { nombre: values.nombre, orden: maxOrder + 1, estado: values.estado ?? true, asientos: [] },
+      { nombre: values.nombre, orden: maxOrder + 1, estado: values.estado ?? true, asientos: seats },
     ]);
     return this.getSectionMap(projectId, sectionId);
   }

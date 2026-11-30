@@ -196,7 +196,7 @@ carriles) y los gateways no pertenecen a una puerta.
 | `PATCH/DELETE /proyectos/:proyectoId/recinto/zonas/:id` | Resumen. Volver `GENERAL` una zona con secciones o clave repetida → `409` |
 | `POST /proyectos/:proyectoId/recinto/zonas/:zonaId/secciones` | `201` resumen. En zona `GENERAL` → `409` |
 | `PATCH/DELETE /proyectos/:proyectoId/recinto/secciones/:id` | Resumen |
-| `POST /proyectos/:proyectoId/recinto/secciones/:seccionId/filas` | `201` mapa. Una fila sin asientos `{ nombre, estado? }` |
+| `POST /proyectos/:proyectoId/recinto/secciones/:seccionId/filas` | `201` mapa. Una fila `{ nombre, estado?, asientos? (0–500), numerarDesde? (1) }`, con sus asientos en la misma transacción |
 | `POST /proyectos/:proyectoId/recinto/secciones/:seccionId/filas/generar` | `201` `{ filas, asientos, mapa }`. Body `{ filas (1–200), nomenclatura: LETRAS\|NUMEROS, inicio, prefijo?, asientosPorFila (1–500), numerarDesde }`; máximo 20 000 asientos por operación, todo o nada. Nombre de fila ya existente → `409` (nunca sobrescribe) |
 | `PATCH/DELETE /proyectos/:proyectoId/recinto/filas/:id` | Mapa |
 | `POST /proyectos/:proyectoId/recinto/filas/:filaId/asientos` | `201` mapa. Un asiento `{ nombre, estado? }` |
