@@ -88,6 +88,7 @@ async function stub(document: PDFKit.PDFDocument, ticket: TicketDocument): Promi
   y += qrSize + 6;
 
   for (const [label, value] of [
+    ...(ticket.ubicacion ? [["Ubicación", ticket.ubicacion]] as const : []),
     ["Titular", ticket.titularNombre || "Sin asignar"],
     ["Correo", ticket.titularCorreo || "—"],
     ["Emitido", formatDate(ticket.emitidoEn, ticket.zonaHoraria)],
@@ -112,6 +113,9 @@ function body(document: PDFKit.PDFDocument, ticket: TicketDocument): void {
     document.fontSize(9).fillColor(COLOR.accent).text("Ver ubicación en el mapa", x, document.y + 3, { link: ticket.mapaUrl, underline: true });
   }
   y = document.y + 14;
+  if (ticket.ubicacion) {
+    y = field(document, { x, y, width, label: "Ubicación", value: ticket.ubicacion });
+  }
 
   const half = (width - 10) / 2;
   const left = field(document, { x, y, width: half, label: "Folio", value: ticket.folio, mono: true });

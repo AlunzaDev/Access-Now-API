@@ -27,6 +27,10 @@ export class TicketDeliveryPostgresDatasource implements TicketDeliveryDatasourc
         titularCorreo: true,
         estadoVenta: true,
         createdAt: true,
+        zonaNombre: true,
+        seccionNombre: true,
+        filaNombre: true,
+        asientoNombre: true,
         credentials: {
           where: { revocadoEn: null },
           orderBy: { emitidoEn: "desc" },

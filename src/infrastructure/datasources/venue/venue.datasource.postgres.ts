@@ -373,19 +373,12 @@ export class VenuePostgresDatasource implements VenueDatasource {
   }
 
   async ticketsOf(element: VenueElement, ids: string[]): Promise<number> {
+    // A ticket points to its zone and, in a numbered zone, its seat (section and row come from it).
     const where: Record<VenueElement, Prisma.TicketWhereInput> = {
-      zone: {
-        OR: [
-          { zoneId: { in: ids } },
-          { section: { zoneId: { in: ids } } },
-          { row: { section: { zoneId: { in: ids } } } },
-          { seat: { row: { section: { zoneId: { in: ids } } } } },
-        ],
-      },
-      section: { OR: [{ sectionId: { in: ids } }, { row: { sectionId: { in: ids } } }, { seat: { row: { sectionId: { in: ids } } } }] },
-      row: { OR: [{ rowId: { in: ids } }, { seat: { rowId: { in: ids } } }] },
+      zone: { zoneId: { in: ids } },
+      section: { seat: { row: { sectionId: { in: ids } } } },
+      row: { seat: { rowId: { in: ids } } },
       seat: { seatId: { in: ids } },
-      door: { doorId: { in: ids } },
     };
     return this.db.ticket.count({ where: where[element] });
   }

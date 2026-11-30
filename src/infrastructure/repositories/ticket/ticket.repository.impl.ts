@@ -8,6 +8,8 @@ export class TicketRepositoryImpl implements TicketRepository {
   list: TicketRepository["list"] = (...args) => this.datasource.list(...args);
   findById: TicketRepository["findById"] = (...args) => this.datasource.findById(...args);
   update: TicketRepository["update"] = (...args) => this.datasource.update(...args);
+  move: TicketRepository["move"] = (...args) => this.datasource.move(...args);
+  freeSeats: TicketRepository["freeSeats"] = (...args) => this.datasource.freeSeats(...args);
   cancel: TicketRepository["cancel"] = (...args) => this.datasource.cancel(...args);
   reissue: TicketRepository["reissue"] = (...args) => this.datasource.reissue(...args);
   getActiveCredential: TicketRepository["getActiveCredential"] = (...args) =>

@@ -2,12 +2,22 @@ import type { Page, PageRequest } from "../../dtos/shared/pagination";
 import type { TicketValues } from "../../dtos/ticket/ticket.dto";
 import type { TicketEntity, TicketHistoryItem } from "../../entities/ticket/ticket.entity";
 import type { TicketSaleStatus } from "../../policies/ticket/ticket-policy";
+import type { TicketPlacement } from "../../policies/ticket/ticket-placement-policy";
 
 export type TicketListFilters = {
   projectId: string;
   eventId?: string;
   estadoVenta?: TicketSaleStatus;
+  /** Tickets of one localidad. */
+  zonaId?: string;
   buscar?: string;
+};
+
+/** The free seats of one section for an event, to pick one. */
+export type FreeSeats = {
+  seccion: { id: string; nombre: string };
+  zona: { id: string; nombre: string };
+  filas: Array<{ id: string; nombre: string; asientos: Array<{ id: string; nombre: string }> }>;
 };
 
 export type EncryptedTicketToken = { tokenCiphertext: string; tokenIv: string; tokenTag: string };
@@ -18,8 +28,12 @@ export type TicketValidation = { ticket: TicketEntity; granted: boolean; message
 export type ScanOrigin = { gatewayId: string; terminalMac?: string };
 
 export interface TicketDatasource {
-  create(projectId: string, eventId: string, values: TicketValues, secret: NewTicketSecret): Promise<TicketEntity>;
-  createBatch(projectId: string, eventId: string, secrets: NewTicketSecret[]): Promise<TicketEntity[]>;
+  create(projectId: string, eventId: string, values: TicketValues, secret: NewTicketSecret, placement: TicketPlacement): Promise<TicketEntity>;
+  createBatch(projectId: string, eventId: string, secrets: NewTicketSecret[], placement: TicketPlacement): Promise<TicketEntity[]>;
+  /** Moves a ticket to another localidad or seat of its event (under the event lock). */
+  move(projectId: string, id: string, placement: TicketPlacement): Promise<TicketEntity | null>;
+  /** Free seats of a section of a numbered localidad of the event; null if it is not one. */
+  freeSeats(projectId: string, eventId: string, sectionId: string): Promise<FreeSeats | null>;
   list(filters: TicketListFilters, page: PageRequest): Promise<Page<TicketEntity>>;
   findById(projectId: string, id: string): Promise<TicketEntity | null>;
   update(projectId: string, id: string, values: Partial<TicketValues>): Promise<TicketEntity | null>;

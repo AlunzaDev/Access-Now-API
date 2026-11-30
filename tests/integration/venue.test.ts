@@ -160,8 +160,10 @@ describe("recinto del proyecto", () => {
     const event = await db().event.create({
       data: { projectId, nombre: tag, fechaInicio: new Date(), fechaFin: new Date(), horaInicio: "10:00", horaFin: "23:00" },
     });
+    // A sold seat: its zone is a localidad of the event (the database requires it).
+    await db().eventZone.create({ data: { eventId: event.id, zoneId: numbered } });
     await db().ticket.create({
-      data: { projectId, eventId: event.id, folio: `${tag}-1`, seatId: third.id },
+      data: { projectId, eventId: event.id, folio: `${tag}-1`, zoneId: numbered, seatId: third.id },
     });
     expectApiError(await call("POST", "/asientos/eliminar", { ids: [first.id, third.id] }), 409);
     expectApiError(await call("DELETE", `/zonas/${numbered}`), 409);

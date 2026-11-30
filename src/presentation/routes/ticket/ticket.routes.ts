@@ -12,8 +12,10 @@ export class TicketRoutes {
     router.post("/", controller.create);
     router.post("/lote", controller.createBatch);
     router.post("/pdf", documents.pdfMany);
+    router.get("/asientos-libres", controller.freeSeats);
     router.get("/:id", controller.getById);
     router.patch("/:id", controller.update);
+    router.patch("/:id/ubicacion", controller.move);
     router.get("/:id/qr", controller.getQr);
     router.get("/:id/pdf", documents.pdf);
     router.post("/:id/enviar", documents.send);

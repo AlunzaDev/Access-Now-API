@@ -117,6 +117,7 @@ enum TicketEventType {
   QR_CONSULTADO
   ENVIADO
   ENVIO_FALLIDO
+  UBICACION_CAMBIADA
 
   @@map("tipo_evento_boleto")
 }
@@ -253,6 +254,7 @@ model Event {
   tickets Ticket[]
   zones   EventZone[]
 
+  @@unique([id, projectId])
   @@index([projectId, fechaInicio])
   @@map("eventos")
 }
@@ -271,16 +273,14 @@ model Ticket {
   estadoEnvio          TicketDeliveryStatus @default(NO_ENVIADO) @map("estado_envio")
   enviadoEn            DateTime?            @map("enviado_en") @db.Timestamptz(3)
   enviadoA             String               @default("") @map("enviado_a")
+  /// Location (when the event has localidades): the zone, and the seat in a numbered zone. Section
+  /// and row come from the seat; the names are copied at issue time. A trigger keeps them coherent.
   zoneId               String?              @map("zona_id") @db.Uuid
-  sectionId            String?              @map("seccion_id") @db.Uuid
-  rowId                String?              @map("fila_id") @db.Uuid
   seatId               String?              @map("asiento_id") @db.Uuid
-  doorId               String?              @map("puerta_id") @db.Uuid
   zonaNombre           String               @default("") @map("zona_nombre")
   seccionNombre        String               @default("") @map("seccion_nombre")
   filaNombre           String               @default("") @map("fila_nombre")
   asientoNombre        String               @default("") @map("asiento_nombre")
-  puertaNombre         String               @default("") @map("puerta_nombre")
   emitidoEn            DateTime             @default(now()) @map("emitido_en") @db.Timestamptz(3)
   vendidoEn            DateTime?            @map("vendido_en") @db.Timestamptz(3)
   createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -292,18 +292,17 @@ model Ticket {
 
   project     Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
   /// NoAction: an event with tickets is deactivated, never deleted (its tickets keep their history).
-  event       Event              @relation(fields: [eventId], references: [id], onDelete: NoAction)
+  /// Composite: the ticket's event is always of the ticket's project.
+  event       Event              @relation(fields: [eventId, projectId], references: [id, projectId], onDelete: NoAction)
   credentials TicketCredential[]
   history     TicketEvent[]
   deliveries  TicketDelivery[]
   zone        VenueZone?         @relation(fields: [zoneId], references: [id], onDelete: NoAction)
-  section     VenueSection?      @relation(fields: [sectionId], references: [id], onDelete: NoAction)
-  row         VenueRow?          @relation(fields: [rowId], references: [id], onDelete: NoAction)
   seat        VenueSeat?         @relation(fields: [seatId], references: [id], onDelete: NoAction)
-  door        VenueDoor?         @relation(fields: [doorId], references: [id], onDelete: NoAction)
 
   @@index([projectId, eventId, estadoVenta])
   @@index([eventId, createdAt])
+  @@index([eventId, zoneId])
   @@map("boletos")
 }
 
@@ -446,7 +445,6 @@ model VenueSection {
 
   zone    VenueZone  @relation(fields: [zoneId], references: [id], onDelete: Cascade)
   rows    VenueRow[]
-  tickets Ticket[]
 
   @@unique([zoneId, nombre])
   @@map("proyecto_secciones")
@@ -468,7 +466,6 @@ model VenueRow {
 
   section VenueSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   seats   VenueSeat[]
-  tickets Ticket[]
 
   @@unique([sectionId, nombre])
   @@index([sectionId, orden])
@@ -514,7 +511,6 @@ model VenueDoor {
   project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
   zones     VenueDoorZone[]
   terminals Device[]
-  tickets   Ticket[]
 
   @@unique([projectId, nombre])
   @@map("proyecto_puertas")

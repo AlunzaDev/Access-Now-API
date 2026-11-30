@@ -9,6 +9,8 @@ export type TicketDocument = {
   /** Who organizes it (the project). */
   organizador: string;
   eventoNombre: string;
+  /** "Preferente · Sección 101 · Fila C · Asiento 12", or "" without localidades. */
+  ubicacion: string;
   /** Already written for people, e.g. "Sábado 13 de marzo de 2026 · 20:00 a 23:00". */
   horario: string;
   lugar: string;

@@ -108,7 +108,7 @@ describe("localidades del evento", () => {
     expect((await localities({ zonas: [] })).status).toBe(400);
   });
 
-  it("never loses tickets and only issues them while a localidad is on sale", async () => {
+  it("never loses tickets and only issues them in a localidad on sale", async () => {
     await db().ticket.createMany({
       data: Array.from({ length: 5 }, (_, index) => ({
         projectId: ids.project, eventId: ids.event, zoneId: ids.pista, folio: `${tag}-${index}`, estadoVenta: "VENDIDO" as const,
@@ -123,9 +123,9 @@ describe("localidades del evento", () => {
     expect(closed.body).toMatchObject({ capacidad: 89, capacidadAVenta: 0 });
     expect(closed.body.localidades[0].boletos).toBe(5);
 
-    const batch = await call("POST", "/boletos/lote", { eventoId: ids.event, cantidad: 1 });
-    expect(batch).toMatchObject({ status: 409, body: { message: "Ninguna localidad del evento está a la venta" } });
+    const batch = await call("POST", "/boletos/lote", { eventoId: ids.event, cantidad: 1, zonaId: ids.pista });
+    expect(batch).toMatchObject({ status: 409, body: { message: "Pista no está a la venta" } });
     await localities({ localidades: [{ zonaId: ids.pista, capacidad: 80 }, { zonaId: ids.pref, aVenta: false }] });
-    expect((await call("POST", "/boletos/lote", { eventoId: ids.event, cantidad: 1 })).status).toBe(201);
+    expect((await call("POST", "/boletos/lote", { eventoId: ids.event, cantidad: 1, zonaId: ids.pista })).status).toBe(201);
   });
 });

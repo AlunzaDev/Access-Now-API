@@ -11,6 +11,8 @@ const escapeHtml = (value: string): string =>
 export type TicketEmailData = {
   titularNombre: string;
   eventoNombre: string;
+  /** Where the holder goes; "" without localidades. */
+  ubicacion: string;
   horario: string;
   lugar: string;
   folio: string;
@@ -24,6 +26,9 @@ export const ticketEmailHtml = (data: TicketEmailData): string => {
   const schedule = escapeHtml(data.horario);
   const place = escapeHtml(data.lugar);
   const folio = escapeHtml(data.folio);
+  const location = data.ubicacion
+    ? `<div class="email-surface" style="margin:0 0 12px;padding:13px 14px;background-color:${emailTheme.light.surface};border:1px solid ${emailTheme.light.border};border-radius:10px;font-size:15px;line-height:1.6;color:${emailTheme.light.body};">Ubicación: <strong class="email-strong" style="color:${emailTheme.light.title};">${escapeHtml(data.ubicacion)}</strong></div>`
+    : "";
   const map = data.mapaUrl
     ? `<a class="email-link" href="${escapeHtml(data.mapaUrl)}" target="_blank" rel="noopener noreferrer" style="color:${emailTheme.brand.link};text-decoration:underline;">Ver en el mapa</a>`
     : "";
@@ -61,6 +66,7 @@ export const ticketEmailHtml = (data: TicketEmailData): string => {
               <p class="email-body" style="margin:0 0 18px;font-size:16px;line-height:1.7;color:${emailTheme.light.body};">
                 <strong class="email-strong" style="color:${emailTheme.light.title};">${name}</strong>, tu boleto va <strong class="email-strong" style="color:${emailTheme.light.title};">adjunto en PDF</strong>. Muéstralo en la entrada desde tu celular o impreso.
               </p>
+              ${location}
               <div class="email-surface" style="padding:13px 14px;background-color:${emailTheme.light.surface};border:1px solid ${emailTheme.light.border};border-radius:10px;font-size:14px;line-height:1.6;color:${emailTheme.light.body};">
                 Folio: <strong class="email-strong" style="font-family:'Courier New',monospace;color:${emailTheme.light.title};">${folio}</strong>
               </div>

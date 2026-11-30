@@ -1,3 +1,4 @@
+import { locationText } from "../../../domain/policies/ticket/ticket-placement-policy";
 import { ticketEmailHtml } from "../../../config/html/ticket-email-html";
 import type {
   TicketDeliveryRecord,
@@ -65,6 +66,7 @@ export class TicketDocumentService {
       htmlBody: ticketEmailHtml({
         titularNombre: row.titularNombre,
         eventoNombre: row.event.nombre,
+        ubicacion: document.ubicacion,
         horario: document.horario,
         lugar: [document.lugar, document.direccion].filter(Boolean).join(" · "),
         folio: row.folio,
@@ -105,6 +107,7 @@ export class TicketDocumentService {
       titularCorreo: row.titularCorreo,
       organizador: row.project.nombre,
       eventoNombre: row.event.nombre,
+      ubicacion: locationText(row),
       horario: eventScheduleText(row.event),
       lugar: row.project.nombre,
       direccion: [row.project.direccion, row.project.ciudad].filter(Boolean).join(", "),

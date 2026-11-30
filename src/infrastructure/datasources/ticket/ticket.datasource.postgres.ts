@@ -1,5 +1,6 @@
 import { currentAuditWrite } from "../../../config/audit-context";
 import type {
+  FreeSeats,
   NewTicketSecret,
   ScanOrigin,
   TicketDatasource,
@@ -15,8 +16,12 @@ import {
   canIssueTickets,
   validateTicketCapacity,
 } from "../../../domain/policies/ticket/ticket-policy";
-import { capacityFromLocalities } from "../../../domain/policies/event/event-locality-policy";
-import { localityRows } from "../event/event-locality.queries";
+import {
+  locationText,
+  type TicketLocation,
+  type TicketPlacement,
+} from "../../../domain/policies/ticket/ticket-placement-policy";
+import { freeSeats, placeTickets, type MovingTicket } from "./ticket-placement";
 import type { Prisma, Ticket } from "../../../generated/prisma/client";
 import { PostgresDatabase } from "../../prisma/postgres.database";
 import { isUuid, withPrismaErrors } from "../../prisma/prisma-errors";
@@ -59,15 +64,31 @@ const historyItem = (row: {
   creadoEn: row.createdAt.getTime(),
 });
 
+/** The columns that keep a ticket's place (none when the event has no localidades). */
+const locationData = (location: TicketLocation | null) => location ? {
+  zoneId: location.zoneId,
+  seatId: location.seatId,
+  zonaNombre: location.zonaNombre,
+  seccionNombre: location.seccionNombre,
+  filaNombre: location.filaNombre,
+  asientoNombre: location.asientoNombre,
+} : {};
+
 export class TicketPostgresDatasource implements TicketDatasource {
   private get client() { return PostgresDatabase.client; }
 
-  private async lockAndValidateCapacity(
+  /**
+   * Locks the event (concurrent sales wait here) and decides where `requested` tickets go: in a
+   * localidad and seat when the event has localidades, or only within its manual capacity.
+   */
+  private async lockAndPlace(
     transaction: Prisma.TransactionClient,
     projectId: string,
     eventId: string,
     requested: number,
-  ) {
+    placement: TicketPlacement,
+    moving?: MovingTicket,
+  ): Promise<Array<TicketLocation | null>> {
     const rows = await transaction.$queryRaw<Array<{ capacidad: number | null; estado: boolean }>>`
       SELECT capacidad, estado FROM eventos
       WHERE id = ${eventId}::uuid AND proyecto_id = ${projectId}::uuid
@@ -76,18 +97,16 @@ export class TicketPostgresDatasource implements TicketDatasource {
     if (!rows.length) throw CustomError.notFound("Evento no encontrado");
     const inactive = canIssueTickets(rows[0].estado);
     if (inactive) throw CustomError.conflict(inactive);
-    const active = await transaction.ticket.count({
-      where: { projectId, eventId, estadoVenta: { in: [...activeStatuses] } },
-    });
-    // With localidades the event holds what they add up to, and needs one of them on sale
-    // (per-localidad tickets come with the ticket's location).
-    const localities = await localityRows(transaction, [eventId]);
-    if (localities.length > 0 && !localities.some((locality) => locality.aVenta)) {
-      throw CustomError.conflict("Ninguna localidad del evento está a la venta");
+    const locations = await placeTickets(transaction, eventId, placement, requested, moving);
+    // With localidades each one holds its own capacity (checked above); without them, the event's.
+    if (locations.every((location) => location === null) && !moving) {
+      const active = await transaction.ticket.count({
+        where: { projectId, eventId, estadoVenta: { in: [...activeStatuses] } },
+      });
+      const error = validateTicketCapacity(rows[0].capacidad, active, requested);
+      if (error) throw CustomError.conflict(error);
     }
-    const capacity = localities.length > 0 ? capacityFromLocalities(localities) : rows[0].capacidad;
-    const error = validateTicketCapacity(capacity, active, requested);
-    if (error) throw CustomError.conflict(error);
+    return locations;
   }
 
   private async createOne(
@@ -96,11 +115,13 @@ export class TicketPostgresDatasource implements TicketDatasource {
     eventId: string,
     values: TicketValues,
     secret: NewTicketSecret,
+    location: TicketLocation | null,
   ) {
     const audit = currentAuditWrite();
     return transaction.ticket.create({
       data: {
         ...values,
+        ...locationData(location),
         projectId,
         eventId,
         folio: secret.folio,
@@ -117,7 +138,10 @@ export class TicketPostgresDatasource implements TicketDatasource {
         history: {
           create: {
             tipo: values.estadoVenta === "VENDIDO" ? "VENDIDO" : "GENERADO",
-            detalle: values.titularNombre ? { titularNombre: values.titularNombre } : {},
+            detalle: {
+              ...(values.titularNombre ? { titularNombre: values.titularNombre } : {}),
+              ...(location ? { ubicacion: locationText(location) } : {}),
+            },
             actorId: audit.actorId,
             actorNombre: audit.actorNombre,
           },
@@ -127,10 +151,10 @@ export class TicketPostgresDatasource implements TicketDatasource {
     });
   }
 
-  async create(projectId: string, eventId: string, values: TicketValues, secret: NewTicketSecret) {
+  async create(projectId: string, eventId: string, values: TicketValues, secret: NewTicketSecret, placement: TicketPlacement) {
     return withPrismaErrors(() => this.client.$transaction(async (transaction) => {
-      await this.lockAndValidateCapacity(transaction, projectId, eventId, 1);
-      return toEntity(await this.createOne(transaction, projectId, eventId, values, secret));
+      const [location] = await this.lockAndPlace(transaction, projectId, eventId, 1, placement);
+      return toEntity(await this.createOne(transaction, projectId, eventId, values, secret, location));
     }));
   }
 
@@ -138,15 +162,16 @@ export class TicketPostgresDatasource implements TicketDatasource {
    * Up to 1000 tickets in three bulk inserts (tickets, credentials, history) inside one
    * transaction: all or nothing, and capacity checked under the event lock.
    */
-  async createBatch(projectId: string, eventId: string, secrets: NewTicketSecret[]) {
+  async createBatch(projectId: string, eventId: string, secrets: NewTicketSecret[], placement: TicketPlacement) {
     return withPrismaErrors(() => this.client.$transaction(async (transaction) => {
-      await this.lockAndValidateCapacity(transaction, projectId, eventId, secrets.length);
+      const locations = await this.lockAndPlace(transaction, projectId, eventId, secrets.length, placement);
       const audit = currentAuditWrite();
       const actor = { actorId: audit.actorId, actorNombre: audit.actorNombre };
       const created = await transaction.ticket.createManyAndReturn({
-        data: secrets.map((secret) => ({
+        data: secrets.map((secret, index) => ({
           projectId,
           eventId,
+          ...locationData(locations[index]),
           folio: secret.folio,
           creadoPorId: audit.actorId,
           creadoPorNombre: audit.actorNombre,
@@ -182,6 +207,7 @@ export class TicketPostgresDatasource implements TicketDatasource {
       projectId: filters.projectId,
       ...(filters.eventId ? { eventId: filters.eventId } : {}),
       ...(filters.estadoVenta ? { estadoVenta: filters.estadoVenta } : {}),
+      ...(filters.zonaId ? { zoneId: filters.zonaId } : {}),
       ...(filters.buscar ? {
         OR: [
           { folio: { contains: filters.buscar, mode: "insensitive" } },
@@ -241,6 +267,61 @@ export class TicketPostgresDatasource implements TicketDatasource {
       include: { event: { select: eventSelect } },
     }));
     return toEntity(row);
+  }
+
+  async move(projectId: string, id: string, placement: TicketPlacement) {
+    const current = await this.client.ticket.findFirst({
+      where: { id, projectId },
+      select: { eventId: true, zoneId: true, seatId: true, zonaNombre: true, seccionNombre: true, filaNombre: true, asientoNombre: true },
+    });
+    if (!current) return null;
+    return withPrismaErrors(() => this.client.$transaction(async (transaction) => {
+      const [location] = await this.lockAndPlace(transaction, projectId, current.eventId, 1, placement, {
+        zoneId: current.zoneId,
+        seatId: current.seatId,
+      });
+      if (!location) throw CustomError.badRequest("El evento no tiene localidades: el boleto no lleva ubicación");
+      const audit = currentAuditWrite();
+      const row = await transaction.ticket.update({
+        where: { id },
+        data: {
+          ...locationData(location),
+          actualizadoPorId: audit.actorId,
+          actualizadoPorNombre: audit.actorNombre,
+          history: {
+            create: {
+              tipo: "UBICACION_CAMBIADA",
+              detalle: { de: locationText(current), a: locationText(location) },
+              actorId: audit.actorId,
+              actorNombre: audit.actorNombre,
+            },
+          },
+        },
+        include: { event: { select: eventSelect } },
+      });
+      return toEntity(row);
+    }));
+  }
+
+  async freeSeats(projectId: string, eventId: string, sectionId: string): Promise<FreeSeats | null> {
+    if (!isUuid(eventId) || !isUuid(sectionId)) return null;
+    const section = await this.client.venueSection.findFirst({
+      where: {
+        id: sectionId,
+        zone: { projectId, tipo: "NUMERADA", events: { some: { eventId } } },
+        // The event is of the project too (a section of another project's event never matches).
+      },
+      select: { id: true, nombre: true, zone: { select: { id: true, nombre: true } } },
+    });
+    if (!section || !(await this.client.event.count({ where: { id: eventId, projectId } }))) return null;
+    const seats = await freeSeats(this.client, eventId, section.zone.id, section.id, null);
+    const rows = new Map<string, FreeSeats["filas"][number]>();
+    for (const seat of seats) {
+      const row = rows.get(seat.fila_id) ?? { id: seat.fila_id, nombre: seat.fila, asientos: [] };
+      row.asientos.push({ id: seat.id, nombre: seat.nombre });
+      rows.set(seat.fila_id, row);
+    }
+    return { seccion: { id: section.id, nombre: section.nombre }, zona: section.zone, filas: [...rows.values()] };
   }
 
   async cancel(projectId: string, id: string) {

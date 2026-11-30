@@ -1,5 +1,18 @@
 import { auditFieldsFromObject, type AuditFields } from "../shared/audit.entity";
 import { ticketAccessStatus, type TicketAccessStatus, type TicketSaleStatus } from "../../policies/ticket/ticket-policy";
+import { locationText } from "../../policies/ticket/ticket-placement-policy";
+
+/** Where the ticket goes; names as they were when issued. null when the event has no localidades. */
+export type TicketLocationView = {
+  zonaId: string;
+  asientoId: string | null;
+  zona: string;
+  seccion: string;
+  fila: string;
+  asiento: string;
+  /** "Preferente · Sección 101 · Fila C · Asiento 12". */
+  texto: string;
+};
 
 export type TicketHistoryItem = {
   id: string;
@@ -27,6 +40,7 @@ export type TicketEntityOptions = AuditFields & {
   estadoEnvio: "NO_ENVIADO" | "ENVIADO" | "ERROR";
   enviadoEn: number | null;
   enviadoA: string;
+  ubicacion: TicketLocationView | null;
   historial?: TicketHistoryItem[];
 };
 
@@ -72,6 +86,20 @@ export class TicketEntity {
       estadoEnvio: object.estadoEnvio === "ENVIADO" || object.estadoEnvio === "ERROR" ? object.estadoEnvio : "NO_ENVIADO",
       enviadoEn: instant(object.enviadoEn),
       enviadoA: String(object.enviadoA ?? ""),
+      ubicacion: object.zoneId ? {
+        zonaId: String(object.zoneId),
+        asientoId: object.seatId ? String(object.seatId) : null,
+        zona: String(object.zonaNombre ?? ""),
+        seccion: String(object.seccionNombre ?? ""),
+        fila: String(object.filaNombre ?? ""),
+        asiento: String(object.asientoNombre ?? ""),
+        texto: locationText({
+          zonaNombre: String(object.zonaNombre ?? ""),
+          seccionNombre: String(object.seccionNombre ?? ""),
+          filaNombre: String(object.filaNombre ?? ""),
+          asientoNombre: String(object.asientoNombre ?? ""),
+        }),
+      } : null,
       ...(Array.isArray(object.history) ? { historial: object.history as TicketHistoryItem[] } : {}),
       ...auditFieldsFromObject(object),
     });

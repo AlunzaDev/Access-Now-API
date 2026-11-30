@@ -9,6 +9,11 @@ export type TicketDocumentRow = {
   titularCorreo: string;
   estadoVenta: TicketSaleStatus;
   creadoEn: Date;
+  /** The place as issued (empty when the event has no localidades). */
+  zonaNombre: string;
+  seccionNombre: string;
+  filaNombre: string;
+  asientoNombre: string;
   /** The active QR, encrypted; null for a ticket issued before QR recovery (reissue it). */
   credential: EncryptedTicketToken | null;
   event: { nombre: string; fechaInicio: string; fechaFin: string; horaInicio: string; horaFin: string };

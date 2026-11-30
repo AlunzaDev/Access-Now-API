@@ -64,7 +64,6 @@ export class VenueService {
     const door = await this.door(projectId, id);
     const terminals = await this.venues.terminalsOfDoor(id);
     if (terminals > 0) throw CustomError.conflict(`La puerta tiene ${terminals} terminal(es): muévelas a otra puerta antes`);
-    await this.assertNoTickets("door", [id], "La puerta");
     await this.venues.deleteDoor(id);
     return door;
   }

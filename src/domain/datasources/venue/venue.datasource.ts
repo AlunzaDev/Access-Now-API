@@ -10,7 +10,7 @@ export type SectionRecord = { id: string; zoneId: string; zoneTipo: VenueZoneTyp
 export type RowRecord = { id: string; sectionId: string; seatNames: string[]; maxSeatOrder: number };
 
 /** What still points to a venue element (a reason not to delete it). */
-export type VenueElement = "zone" | "section" | "row" | "seat" | "door";
+export type VenueElement = "zone" | "section" | "row" | "seat";
 
 export interface VenueDatasource {
   /** Counts per zone and section, never every seat. */

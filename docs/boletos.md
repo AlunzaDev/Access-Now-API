@@ -176,6 +176,7 @@ como "Sistema".
 | `RESERVADO` | Pasó a reservado. |
 | `ASIGNADO` | Se cambió su estado de venta sin tocar al titular (incluye liberar un reservado). |
 | `REASIGNADO` | Se cambiaron los datos del titular. |
+| `UBICACION_CAMBIADA` | Se movió a otra localidad o asiento; en `detalle`, `de` y `a`. |
 | `CANCELADO` | Se canceló. |
 | `QR_CONSULTADO` | Alguien vio el QR (Ver QR, PDF). |
 | `QR_REEMITIDO` | Se reemitió el QR. |
@@ -219,7 +220,27 @@ como "Sistema".
 
 ---
 
-## 9. Ciclo de vida de ejemplo
+## 9. Ubicación del boleto
+
+- **Sin localidades** el boleto no lleva ubicación (cuenta solo contra la capacidad manual del evento).
+- **Con localidades** todo boleto lleva una: en una zona **general** solo la zona (cuenta contra su cupo);
+  en una **numerada** siempre un **asiento** de esa zona. Si no se elige, se asigna el siguiente libre en
+  orden (sección, fila, asiento); un lote asigna asientos seguidos, todo o nada.
+- La localidad debe estar **a la venta** y con lugar. Un asiento bloqueado o ya ocupado no se vende.
+- **Un asiento se vende una sola vez por evento** entre boletos activos (disponible, reservado o vendido);
+  cancelar o reembolsar lo libera. Lo impide la base de datos con un índice único, también cuando dos
+  ventas llegan al mismo tiempo.
+- El boleto guarda su zona, su asiento y **los nombres al emitir** (zona, sección, fila, asiento): si se
+  renombra el recinto, el boleto impreso no cambia. Sección y fila salen del asiento, así no pueden
+  contradecirse. Una regla en la base (trigger) rechaza una zona que no es localidad del evento, un
+  asiento de otra zona, un asiento en zona general o una zona numerada sin asiento.
+- El boleto **no guarda puerta**: entra por las puertas que atienden su zona (#25).
+- Un boleto no usado ni anulado se puede **mover** de localidad o asiento; queda en su historial.
+- La ubicación aparece en el detalle, el PDF, el correo y la respuesta al escanear.
+
+---
+
+## 10. Ciclo de vida de ejemplo
 
 1. Se crea el evento "Final" con capacidad 5,000.
 2. Se genera un **lote** de 1,000 boletos → `DISPONIBLE`, acceso `NO_VENDIDO`, envío `NO_ENVIADO`.
@@ -234,7 +255,7 @@ como "Sistema".
 
 ## Pendientes conocidos
 
-- **Tipos de boleto** (zona, fila, asiento, precio) y **órdenes de compra**: parte de #3 y de la pasarela de
-  pagos (#8). El PDF ya tiene espacio para mostrarlos.
+- **Tipos de boleto y precios** por localidad y **órdenes de compra**: parte de #3 y de la pasarela de
+  pagos (#8).
 - `REEMBOLSADO` se asignará con los pagos (#8).
 - Liberar un boleto reservado se registra como `ASIGNADO`; convendría un tipo propio (`LIBERADO`).

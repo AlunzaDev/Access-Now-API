@@ -8,6 +8,7 @@ import { parsePagination, parseSearch } from "../../../domain/dtos/shared/pagina
 import {
   CreateTicketBatchDto,
   CreateTicketDto,
+  MoveTicketDto,
   UpdateTicketDto,
 } from "../../../domain/dtos/ticket/ticket.dto";
 import { TICKET_SALE_STATUSES, type TicketSaleStatus } from "../../../domain/policies/ticket/ticket-policy";
@@ -44,6 +45,7 @@ export class TicketController {
         projectId: routeParam(request, "proyectoId"),
         eventId: typeof query.eventoId === "string" ? query.eventoId : undefined,
         estadoVenta: saleStatus as TicketSaleStatus | undefined,
+        zonaId: typeof query.zonaId === "string" && query.zonaId ? query.zonaId : undefined,
         buscar: parseSearch(query.buscar),
       }, parsePagination(query)));
     } catch (error) { return ErrorService.handleApiError(error, response); }
@@ -64,6 +66,24 @@ export class TicketController {
       return response.json(await this.service.update(
         routeParam(request, "proyectoId"), routeParam(request, "id"), dto!,
       ));
+    } catch (error) { return ErrorService.handleApiError(error, response); }
+  };
+
+  move = async (request: Request, response: Response) => {
+    try {
+      const [error, dto] = MoveTicketDto.create(bodyOf(request));
+      if (error) return ErrorService.send(response, 400, error);
+      return response.json(await this.service.move(routeParam(request, "proyectoId"), routeParam(request, "id"), dto!));
+    } catch (error) { return ErrorService.handleApiError(error, response); }
+  };
+
+  freeSeats = async (request: Request, response: Response) => {
+    try {
+      const query = queryOf(request);
+      const eventId = typeof query.eventoId === "string" ? query.eventoId : "";
+      const sectionId = typeof query.seccionId === "string" ? query.seccionId : "";
+      if (!eventId || !sectionId) return ErrorService.send(response, 400, "'eventoId' y 'seccionId' son requeridos");
+      return response.json(await this.service.freeSeats(routeParam(request, "proyectoId"), eventId, sectionId));
     } catch (error) { return ErrorService.handleApiError(error, response); }
   };
 

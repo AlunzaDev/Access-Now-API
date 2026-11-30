@@ -4,6 +4,7 @@ import type { TicketListFilters } from "../../../domain/datasources/ticket/ticke
 import type {
   CreateTicketBatchDto,
   CreateTicketDto,
+  MoveTicketDto,
   UpdateTicketDto,
 } from "../../../domain/dtos/ticket/ticket.dto";
 import type { PageRequest } from "../../../domain/dtos/shared/pagination";
@@ -31,6 +32,8 @@ const scanView = (ticket: TicketEntity) => ({
   folio: ticket.values.folio,
   eventoNombre: ticket.values.eventoNombre,
   titularNombre: ticket.values.titularNombre,
+  /** Where the holder goes ("Preferente · Sección 101 · Fila C · Asiento 12"), or null. */
+  ubicacion: ticket.values.ubicacion?.texto ?? null,
   estadoAcceso: ticket.values.estadoAcceso,
   usadoEn: ticket.values.usadoEn,
 });
@@ -46,13 +49,13 @@ export class TicketService {
 
   async create(projectId: string, dto: CreateTicketDto) {
     const secret = newSecret(this.encryptionSeed);
-    const ticket = await this.tickets.create(projectId, dto.eventId, dto.values, secret);
+    const ticket = await this.tickets.create(projectId, dto.eventId, dto.values, secret, dto.placement);
     return issued(ticket, secret.token);
   }
 
   async createBatch(projectId: string, dto: CreateTicketBatchDto) {
     const secrets = Array.from({ length: dto.cantidad }, () => newSecret(this.encryptionSeed));
-    const tickets = await this.tickets.createBatch(projectId, dto.eventId, secrets);
+    const tickets = await this.tickets.createBatch(projectId, dto.eventId, secrets, dto.placement);
     return { items: tickets.map((ticket, index) => issued(ticket, secrets[index].token)), total: tickets.length };
   }
 
@@ -79,6 +82,23 @@ export class TicketService {
     const ticket = await this.tickets.update(projectId, id, dto.values);
     if (!ticket) throw CustomError.notFound("Boleto no encontrado");
     return ticket;
+  }
+
+  /** Another localidad or seat of its event, for a ticket not used nor voided. */
+  async move(projectId: string, id: string, dto: MoveTicketDto) {
+    const current = await this.find(projectId, id);
+    const error = canChangeTicket(current.values);
+    if (error) throw CustomError.conflict(error);
+    const ticket = await this.tickets.move(projectId, id, dto.placement);
+    if (!ticket) throw CustomError.notFound("Boleto no encontrado");
+    return ticket;
+  }
+
+  /** Free seats of a section of a numbered localidad of the event (to pick a seat). */
+  async freeSeats(projectId: string, eventId: string, sectionId: string) {
+    const seats = await this.tickets.freeSeats(projectId, eventId, sectionId);
+    if (!seats) throw CustomError.notFound("Sección no encontrada en las localidades numeradas del evento");
+    return seats;
   }
 
   async cancel(projectId: string, id: string) {
