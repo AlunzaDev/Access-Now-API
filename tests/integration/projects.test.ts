@@ -246,9 +246,35 @@ describe("proyectos y acceso por proyecto", () => {
     expect((await call("GET", `/proyectos/${ids.sur}`, { token: tokens.super })).status).toBe(200);
   });
 
-  it("deletes a project and its user assignments", async () => {
+  it("never deletes a project with events or tickets", async () => {
+    const event = await db().event.create({
+      data: { projectId: ids.otro, nombre: tag, fechaInicio: new Date(), fechaFin: new Date(), horaInicio: "10:00", horaFin: "23:00" },
+    });
+    const withEvent = await call("DELETE", `/proyectos/${ids.otro}`, { token: tokens.super });
+    expect(withEvent.status).toBe(409);
+    expect(withEvent.body.message).toBe("El proyecto tiene 1 evento: desactívalo en lugar de borrarlo");
+
+    await db().ticket.create({ data: { projectId: ids.otro, eventId: event.id, folio: `${TAG}-DEL-1` } });
+    const withTicket = await call("DELETE", `/proyectos/${ids.otro}`, { token: tokens.super });
+    expect(withTicket.status).toBe(409);
+    expect(withTicket.body.message).toContain("1 evento y 1 boleto");
+    expect((await call("GET", `/proyectos/${ids.otro}`, { token: tokens.super })).status).toBe(200);
+
+    await db().ticket.deleteMany({ where: { projectId: ids.otro } });
+    await db().event.deleteMany({ where: { projectId: ids.otro } });
+  });
+
+  it("deletes an unused project with its assignments, venue and files", async () => {
+    await db().venueZone.create({ data: { projectId: ids.otro, nombre: "Zona", clave: "ZONA", tipo: "GENERAL", capacidad: 10 } });
+    const image = await uploadImage(ids.otro, tokens.super, new Blob(["logo"], { type: "image/png" }), "logo.png");
+    const folder = resolve(process.cwd(), "public", "uploads", "proyectos", ids.otro);
+    expect(image.status).toBe(200);
+    expect(existsSync(folder)).toBe(true);
+
     expect((await call("DELETE", `/proyectos/${ids.otro}`, { token: tokens.super })).status).toBe(200);
     expect(await db().userProject.count({ where: { projectId: ids.otro } })).toBe(0);
+    expect(await db().venueZone.count({ where: { projectId: ids.otro } })).toBe(0);
+    expect(existsSync(folder)).toBe(false);
     expect((await call("GET", `/proyectos/${ids.otro}`, { token: tokens.super })).status).toBe(404);
   });
 });

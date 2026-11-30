@@ -1,5 +1,6 @@
 import type { Page, PageRequest } from "../../dtos/shared/pagination";
 import type { ProjectEntity } from "../../entities/project/project.entity";
+import type { ProjectUsage } from "../../policies/project/project-deletion-policy";
 
 export type NewProject = Omit<ProjectEntity, "id" | "creadoPor" | "creadoEn" | "actualizadoPor" | "actualizadoEn">;
 export type ProjectChanges = Partial<NewProject>;
@@ -16,5 +17,7 @@ export interface ProjectDatasource {
   findByClave(clave: string): Promise<ProjectEntity | null>;
   findManyByIds(ids: string[]): Promise<ProjectEntity[]>;
   update(id: string, changes: ProjectChanges): Promise<ProjectEntity | null>;
+  /** Events and tickets of the project (what blocks deleting it). */
+  usage(id: string): Promise<ProjectUsage>;
   delete(id: string): Promise<ProjectEntity | null>;
 }

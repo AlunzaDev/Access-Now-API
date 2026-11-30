@@ -2,6 +2,8 @@ import type { CreateProjectDto, Page, PageRequest, UpdateProjectDto } from "../.
 import type { ProjectEntity } from "../../../domain/entities/project/project.entity";
 import { CustomError } from "../../../domain/errors/custom.error";
 import { canAccessProject, type ProjectAccess } from "../../../domain/policies/project/project-access-policy";
+import { projectDeletionBlocker } from "../../../domain/policies/project/project-deletion-policy";
+import { logger } from "../../../config/logger";
 import type { ProjectRepository } from "../../../domain/repository/project/project.repository";
 import type { FileStorage, FileUpload } from "../../../domain/ports/storage/file-storage.port";
 import { randomUUID } from "node:crypto";
@@ -42,9 +44,20 @@ export class ProjectService {
     return updated;
   }
 
+  /**
+   * Deletes an unused project with its venue and devices, and then its files. A project with
+   * events or tickets is never deleted (409): it is deactivated instead.
+   */
   async delete(id: string): Promise<ProjectEntity> {
+    if (!(await this.projects.findById(id))) throw CustomError.notFound("Proyecto no encontrado");
+    const blocker = projectDeletionBlocker(await this.projects.usage(id));
+    if (blocker) throw CustomError.conflict(blocker);
     const deleted = await this.projects.delete(id);
     if (!deleted) throw CustomError.notFound("Proyecto no encontrado");
+    // The project is gone already: a storage failure leaves orphan files, not a failed delete.
+    await this.storage.deleteFolder(`proyectos/${id}`).catch((error: unknown) => {
+      logger.warn(`No se pudieron borrar los archivos del proyecto ${id}`, error);
+    });
     return deleted;
   }
 

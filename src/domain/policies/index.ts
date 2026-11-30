@@ -4,6 +4,7 @@ export * from "./device/device-presence-policy";
 export * from "./device/gateway-access-policy";
 export * from "./event/event-schedule-policy";
 export * from "./project/project-access-policy";
+export * from "./project/project-deletion-policy";
 export * from "./project/project-location-policy";
 export * from "./ticket/ticket-policy";
 export * from "./ticket/ticket-catalog-policy";

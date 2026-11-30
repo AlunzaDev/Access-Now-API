@@ -6,6 +6,7 @@ import type {
 } from "../../../domain/datasources/project/project.datasource";
 import { toPage, type Page, type PageRequest } from "../../../domain/dtos/shared/pagination";
 import { ProjectEntity } from "../../../domain/entities/project/project.entity";
+import type { ProjectUsage } from "../../../domain/policies/project/project-deletion-policy";
 import type { Prisma, Project } from "../../../generated/prisma/client";
 import { PostgresDatabase } from "../../prisma/postgres.database";
 import { currentAuditWrite } from "../../../config/audit-context";
@@ -120,6 +121,14 @@ export class ProjectPostgresDatasource implements ProjectDatasource {
       }),
     );
     return toEntity(row);
+  }
+
+  async usage(id: string): Promise<ProjectUsage> {
+    const [eventos, boletos] = await Promise.all([
+      PostgresDatabase.client.event.count({ where: { projectId: id } }),
+      PostgresDatabase.client.ticket.count({ where: { projectId: id } }),
+    ]);
+    return { eventos, boletos };
   }
 
   async delete(id: string): Promise<ProjectEntity | null> {

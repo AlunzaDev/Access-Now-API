@@ -1,4 +1,10 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  DeleteObjectsCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import type { FileStorage, SaveFileInput } from "../../../domain/ports/storage/file-storage.port";
 
 type SpacesOptions = {
@@ -53,5 +59,22 @@ export class SpacesFileStorage implements FileStorage {
         Key: decodeURIComponent(url.slice(prefix.length)),
       }),
     );
+  }
+
+  /** Lists the folder in pages of up to 1000 keys and deletes each page in one request. */
+  async deleteFolder(folder: string): Promise<void> {
+    const prefix = `${folder.replace(/^\/+|\/+$/g, "")}/`;
+    if (prefix === "/") return;
+    let token: string | undefined;
+    do {
+      const page = await this.client.send(
+        new ListObjectsV2Command({ Bucket: this.options.bucket, Prefix: prefix, ContinuationToken: token }),
+      );
+      const keys = (page.Contents ?? []).flatMap((item) => (item.Key ? [{ Key: item.Key }] : []));
+      if (keys.length > 0) {
+        await this.client.send(new DeleteObjectsCommand({ Bucket: this.options.bucket, Delete: { Objects: keys, Quiet: true } }));
+      }
+      token = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (token);
   }
 }

@@ -1,4 +1,4 @@
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, rm, unlink, writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import type { FileStorage, SaveFileInput } from "../../../domain/ports/storage/file-storage.port";
 
@@ -27,5 +27,11 @@ export class LocalFileStorage implements FileStorage {
     await unlink(target).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== "ENOENT") throw error;
     });
+  }
+
+  async deleteFolder(folder: string): Promise<void> {
+    const target = resolve(this.uploadsRoot, folder);
+    if (!folder.trim() || !target.startsWith(`${this.uploadsRoot}${sep}`)) return;
+    await rm(target, { recursive: true, force: true });
   }
 }
