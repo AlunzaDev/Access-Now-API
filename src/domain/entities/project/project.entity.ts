@@ -87,11 +87,13 @@ export const normalizeClave = (value: unknown): string =>
     .replace(/^-+|-+$/g, "");
 
 /** What the dashboard needs to show a project in the selector (login, renew). */
-export type ProjectSummary = Pick<ProjectEntity, "id" | "nombre" | "clave" | "estado">;
+/** What the session brings per project; the time zone lets event forms show it without another call. */
+export type ProjectSummary = Pick<ProjectEntity, "id" | "nombre" | "clave" | "estado" | "zonaHoraria">;
 
-export const toProjectSummary = ({ id, nombre, clave, estado }: ProjectEntity): ProjectSummary => ({
+export const toProjectSummary = ({ id, nombre, clave, estado, zonaHoraria }: ProjectEntity): ProjectSummary => ({
   id,
   nombre,
   clave,
   estado,
+  zonaHoraria,
 });

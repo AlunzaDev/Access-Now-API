@@ -8,7 +8,7 @@ import {
   sessionProjects,
 } from "./project-access-policy";
 
-const project = (id: string, estado = true): ProjectSummary => ({ id, nombre: id, clave: id.toUpperCase(), estado });
+const project = (id: string, estado = true): ProjectSummary => ({ id, nombre: id, clave: id.toUpperCase(), estado, zonaHoraria: "America/Mexico_City" });
 const adminAccess = { all: false, allowed: ["a", "b"] };
 const superAccess = { all: true, allowed: [] };
 
